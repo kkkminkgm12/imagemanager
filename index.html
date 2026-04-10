@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>InBody Monster - Image Manager</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f0f1a; color: #e0e0f0; height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── 헤더 ── */
+  .header { background: #1a1a2e; padding: 14px 24px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #2a2a4a; }
+  .header h1 { font-size: 18px; font-weight: 700; color: #a78bfa; }
+  .header .subtitle { font-size: 12px; color: #666; }
+
+  /* ── 탭 ── */
+  .tabs { display: flex; background: #12121f; border-bottom: 1px solid #2a2a4a; }
+  .tab { padding: 12px 28px; cursor: pointer; font-size: 13px; font-weight: 600; color: #666; border-bottom: 3px solid transparent; transition: all .2s; }
+  .tab:hover { color: #a78bfa; }
+  .tab.active { color: #a78bfa; border-bottom-color: #a78bfa; }
+
+  /* ── 레이아웃 ── */
+  .content { display: flex; flex: 1; overflow: hidden; }
+  .sidebar { width: 280px; background: #12121f; border-right: 1px solid #2a2a4a; padding: 20px; overflow-y: auto; flex-shrink: 0; }
+  .main { flex: 1; overflow-y: auto; padding: 20px; }
+
+  /* ── 사이드바 ── */
+  .section-title { font-size: 11px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; margin-top: 20px; }
+  .section-title:first-child { margin-top: 0; }
+
+  /* 스탯 카드 */
+  .stat-card { background: #1a1a2e; border-radius: 10px; padding: 14px; margin-bottom: 10px; border: 1px solid #2a2a4a; }
+  .stat-card .label { font-size: 11px; color: #888; margin-bottom: 6px; }
+  .stat-card .numbers { display: flex; align-items: baseline; gap: 4px; }
+  .stat-card .done { font-size: 22px; font-weight: 700; color: #a78bfa; }
+  .stat-card .total { font-size: 13px; color: #555; }
+  .stat-card .bar-wrap { margin-top: 8px; background: #0a0a14; border-radius: 4px; height: 6px; overflow: hidden; }
+  .stat-card .bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7c3aed, #a78bfa); transition: width .5s; }
+
+  /* 희귀도/난이도 행 */
+  .rarity-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #1a1a2e; font-size: 12px; }
+  .rarity-row:last-child { border-bottom: none; }
+  .rarity-dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; display: inline-block; }
+  .rarity-name { display: flex; align-items: center; color: #aaa; }
+  .rarity-count { color: #666; }
+
+  /* ── 컨트롤 ── */
+  .control-group { margin-bottom: 16px; }
+  .control-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  select, input[type=number] {
+    width: 100%; background: #1a1a2e; border: 1px solid #2a2a4a; color: #e0e0f0;
+    padding: 8px 10px; border-radius: 8px; font-size: 13px; outline: none;
+  }
+  select:focus, input[type=number]:focus { border-color: #7c3aed; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #aaa; margin-bottom: 8px; cursor: pointer; }
+  .checkbox-row input[type=checkbox] {
+    appearance: none; -webkit-appearance: none;
+    width: 16px; height: 16px; flex-shrink: 0;
+    border: 2px solid #5a5a8a; border-radius: 3px;
+    background: #1a1a2e; cursor: pointer;
+    position: relative; transition: background .15s, border-color .15s;
+  }
+  .checkbox-row input[type=checkbox]:checked {
+    background: #7c3aed; border-color: #7c3aed;
+  }
+  .checkbox-row input[type=checkbox]:checked::after {
+    content: ''; position: absolute;
+    left: 3px; top: 0px; width: 5px; height: 9px;
+    border: 2px solid #fff; border-top: none; border-left: none;
+    transform: rotate(45deg);
+  }
+
+  /* 버튼 */
+  .btn { width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 8px; transition: all .15s; }
+  .btn-primary { background: #7c3aed; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #6d28d9; }
+  .btn-secondary { background: #1e1e3a; color: #a78bfa; border: 1px solid #3a3a6a; }
+  .btn-secondary:hover:not(:disabled) { background: #2a2a4a; }
+  .btn-danger { background: #7f1d1d; color: #fca5a5; border: 1px solid #991b1b; }
+  .btn-danger:hover:not(:disabled) { background: #991b1b; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-stop { background: #7f1d1d; color: #fca5a5; border: 1px solid #991b1b; display: none; }
+
+  /* ── 진행 패널 ── */
+  .progress-panel { background: #1a1a2e; border-radius: 12px; border: 1px solid #2a2a4a; padding: 16px; margin-bottom: 20px; display: none; }
+  .progress-panel.active { display: block; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .progress-title { font-size: 13px; font-weight: 700; color: #a78bfa; }
+  .progress-count { font-size: 12px; color: #666; }
+  .progress-bar-wrap { background: #0a0a14; border-radius: 6px; height: 8px; overflow: hidden; margin-bottom: 12px; }
+  .progress-bar { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #7c3aed, #a78bfa); width: 0; transition: width .3s; }
+  .progress-log { max-height: 200px; overflow-y: auto; font-size: 12px; font-family: monospace; color: #888; }
+  .progress-log .log-line { padding: 2px 0; border-bottom: 1px solid #1a1a2e; }
+  .progress-log .log-ok { color: #4ade80; }
+  .progress-log .log-fail { color: #f87171; }
+  .progress-log .log-info { color: #60a5fa; }
+
+  /* ── 갤러리 ── */
+  .gallery-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .gallery-toolbar select { width: auto; }
+  .gallery-toolbar .filter-label { font-size: 12px; color: #666; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .gallery-item { background: #1a1a2e; border-radius: 10px; border: 1px solid #2a2a4a; overflow: hidden; cursor: pointer; transition: all .15s; position: relative; }
+  .gallery-item:hover { border-color: #7c3aed; transform: translateY(-2px); }
+  .gallery-item img { width: 100%; aspect-ratio: 1; object-fit: cover; image-rendering: pixelated; }
+  .gallery-item .placeholder { width: 100%; aspect-ratio: 1; background: #0f0f1a; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #333; }
+  .gallery-item .info { padding: 6px 8px; }
+  .gallery-item .item-name { font-size: 10px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gallery-item .item-rarity { font-size: 10px; font-weight: 700; }
+  .gallery-item .del-btn { position: absolute; top: 4px; right: 4px; background: #7f1d1d; border: none; color: #fca5a5; border-radius: 4px; font-size: 10px; padding: 2px 5px; cursor: pointer; display: none; }
+  .gallery-item:hover .del-btn { display: block; }
+  .missing-badge { position: absolute; top: 4px; left: 4px; background: #1f2937; border-radius: 4px; font-size: 9px; color: #6b7280; padding: 1px 4px; }
+
+  /* ── 희귀도 컬러 ── */
+  .c-common    { color: #9ca3af; } .d-common    { background: #9ca3af; }
+  .c-uncommon  { color: #4ade80; } .d-uncommon  { background: #4ade80; }
+  .c-rare      { color: #60a5fa; } .d-rare      { background: #60a5fa; }
+  .c-epic      { color: #c084fc; } .d-epic      { background: #c084fc; }
+  .c-legendary { color: #fbbf24; } .d-legendary { background: #fbbf24; }
+  .c-mythic    { color: #f472b6; } .d-mythic    { background: #f472b6; }
+  .c-easy      { color: #4ade80; } .d-easy      { background: #4ade80; }
+  .c-normal    { color: #60a5fa; } .d-normal    { background: #60a5fa; }
+  .c-hard      { color: #f87171; } .d-hard      { background: #f87171; }
+  .c-boss      { color: #fbbf24; } .d-boss      { background: #fbbf24; }
+
+  /* ── 선택 모드 ── */
+  .gallery-item.selected { border-color: #f59e0b !important; box-shadow: 0 0 0 2px #f59e0b44; }
+  .gallery-item .select-check { display: none; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; background: #1a1a2e; border: 2px solid #5a5a8a; border-radius: 4px; }
+  .gallery-item.selected .select-check { display: flex; align-items: center; justify-content: center; background: #f59e0b; border-color: #f59e0b; color: #000; font-size: 11px; font-weight: 700; }
+  .select-bar { display: none; align-items: center; gap: 10px; background: #1a1a2e; border: 1px solid #f59e0b44; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  .select-bar.visible { display: flex; }
+  .select-bar .sel-count { font-size: 13px; color: #f59e0b; font-weight: 700; flex: 1; }
+  .btn-regen { background: #92400e; color: #fcd34d; border: 1px solid #b45309; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-regen:hover { background: #b45309; }
+  .btn-sel-clear { background: transparent; color: #888; border: 1px solid #3a3a6a; border-radius: 8px; padding: 7px 12px; font-size: 12px; cursor: pointer; }
+  .btn-sel-clear:hover { color: #ccc; }
+
+  /* ── 빈 상태 ── */
+  .empty-state { text-align: center; padding: 60px 20px; color: #444; }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── 토스트 ── */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #1e1e3a; border: 1px solid #3a3a6a; color: #a78bfa; padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🎮 InBody Monster — Image Manager</h1>
+    <div class="subtitle">Pokemon-style 2D Pixel Art Generator &amp; Viewer</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('character')">👤 Player Characters</div>
+  <div class="tab" onclick="switchTab('enemy')">👹 Enemies</div>
+  <div class="tab" onclick="switchTab('egg')">🥚 Eggs</div>
+</div>
+
+<div class="content">
+  <!-- ── 사이드바 ── -->
+  <div class="sidebar">
+    <!-- 현황 -->
+    <div class="section-title">Current Status</div>
+    <div class="stat-card" id="stat-main">
+      <div class="label" id="stat-label">Characters</div>
+      <div class="numbers">
+        <div class="done" id="stat-done">0</div>
+        <div class="total" id="stat-total">/ 0</div>
+      </div>
+      <div class="bar-wrap"><div class="bar" id="stat-bar" style="width:0%"></div></div>
+    </div>
+    <div id="stat-breakdown"></div>
+
+    <!-- 이미지 생성 -->
+    <div class="section-title">Generate Images (AI)</div>
+    <div class="control-group" id="ctrl-count-char">
+      <div class="control-label">Total characters (÷6 per rarity)</div>
+      <input type="number" id="char-count" value="300" min="6" max="3000" step="6">
+    </div>
+    <div class="control-group" id="ctrl-count-enemy" style="display:none">
+      <div class="control-label">Count per difficulty</div>
+      <input type="number" id="enemy-count" value="75" min="5" max="500">
+    </div>
+    <div class="control-group" id="ctrl-egg-info" style="display:none">
+      <div class="control-label">Egg count: 6 (1 per rarity, fixed)</div>
+    </div>
+    <div class="control-group" id="ctrl-filter-rarity">
+      <div class="control-label">Rarity filter (optional)</div>
+      <select id="filter-rarity">
+        <option value="">All rarities</option>
+        <option value="common">Common</option>
+        <option value="uncommon">Uncommon</option>
+        <option value="rare">Rare</option>
+        <option value="epic">Epic</option>
+        <option value="legendary">Legendary</option>
+        <option value="mythic">Mythic</option>
+      </select>
+    </div>
+    <div class="control-group" id="ctrl-filter-diff" style="display:none">
+      <div class="control-label">Difficulty filter (optional)</div>
+      <select id="filter-diff">
+        <option value="">All difficulties</option>
+        <option value="easy">Easy</option>
+        <option value="normal">Normal</option>
+        <option value="hard">Hard</option>
+        <option value="boss">Boss</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <div class="control-label">Max images this run (0 = all)</div>
+      <input type="number" id="gen-limit" value="0" min="0" max="9999">
+    </div>
+    <label class="checkbox-row">
+      <input type="checkbox" id="gen-reset"> Regenerate existing images
+    </label>
+    <button class="btn btn-primary" id="btn-gen-img" onclick="startGeneration()">🚀 Start Generation</button>
+    <button class="btn btn-stop btn-danger" id="btn-stop" onclick="stopGeneration()">⏹ Stop</button>
+
+    <!-- 도구 -->
+    <div class="section-title">Tools</div>
+    <button class="btn btn-secondary" onclick="loadGallery()">🖼 Refresh Gallery</button>
+    <button class="btn btn-secondary" id="btn-update-map" onclick="updateRequireMap()" style="display:none">🔄 Update Require Map</button>
+    <button class="btn btn-secondary" onclick="loadStatus()">📊 Refresh Status</button>
+  </div>
+
+  <!-- ── 메인 ── -->
+  <div class="main">
+    <!-- 진행 패널 -->
+    <div class="progress-panel" id="progress-panel">
+      <div class="progress-header">
+        <div class="progress-title">🎨 Generating Images...</div>
+        <div class="progress-count" id="prog-count">0 / 0</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="prog-bar"></div></div>
+      <div class="progress-log" id="prog-log"></div>
+    </div>
+
+    <!-- 갤러리 툴바 -->
+    <div class="gallery-toolbar">
+      <span class="filter-label">Show:</span>
+      <select id="gal-filter" onchange="loadGallery()">
+        <option value="all">All</option>
+        <option value="done">Generated only</option>
+        <option value="missing">Missing only</option>
+      </select>
+      <select id="gal-rarity" onchange="loadGallery()">
+        <option value="">All rarities / difficulties</option>
+        <option value="common">Common / Easy</option>
+        <option value="uncommon">Uncommon</option>
+        <option value="rare">Rare / Normal</option>
+        <option value="epic">Epic / Hard</option>
+        <option value="legendary">Legendary / Boss</option>
+        <option value="mythic">Mythic</option>
+      </select>
+      <span id="gal-count" style="font-size:12px;color:#555;margin-left:auto"></span>
+    </div>
+
+    <!-- 선택 액션 바 -->
+    <div class="select-bar" id="select-bar">
+      <span class="sel-count" id="sel-count">0 selected</span>
+      <button class="btn-regen" onclick="regenSelected()">🔄 선택 항목 재생성</button>
+      <button class="btn-sel-clear" onclick="clearSelection()">✕ 선택 해제</button>
+    </div>
+
+    <!-- 갤러리 -->
+    <div class="gallery-grid" id="gallery"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const { ipcRenderer } = require('electron');
+
+let currentTab = 'character';
+let isGenerating = false;
+let selectedSlugs = new Set();
+
+// ─────────────────────────────────────────────
+// 탭 전환
+// ─────────────────────────────────────────────
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active',
+      (i === 0 && tab === 'character') ||
+      (i === 1 && tab === 'enemy') ||
+      (i === 2 && tab === 'egg')
+    );
+  });
+  // 컨트롤 토글
+  selectedSlugs.clear();
+  updateSelectBar();
+  document.getElementById('ctrl-count-char').style.display    = tab === 'character' ? '' : 'none';
+  document.getElementById('ctrl-count-enemy').style.display   = tab === 'enemy'     ? '' : 'none';
+  document.getElementById('ctrl-egg-info').style.display      = tab === 'egg'       ? '' : 'none';
+  document.getElementById('ctrl-filter-rarity').style.display = (tab === 'character' || tab === 'egg') ? '' : 'none';
+  document.getElementById('ctrl-filter-diff').style.display   = tab === 'enemy'     ? '' : 'none';
+  document.getElementById('btn-update-map').style.display     = tab === 'enemy'     ? '' : 'none';
+
+  loadStatus();
+  loadGallery();
+}
+
+// ─────────────────────────────────────────────
+// 상태 로드
+// ─────────────────────────────────────────────
+async function loadStatus() {
+  const s = await ipcRenderer.invoke('get-status');
+  const d = currentTab === 'character' ? s.char : currentTab === 'egg' ? s.egg : s.enemy;
+
+  document.getElementById('stat-label').textContent = currentTab === 'character' ? 'Characters' : currentTab === 'egg' ? 'Eggs' : 'Enemies';
+  document.getElementById('stat-done').textContent  = d.done;
+  document.getElementById('stat-total').textContent = '/ ' + d.total;
+  const pct = d.total ? Math.round(d.done / d.total * 100) : 0;
+  document.getElementById('stat-bar').style.width = pct + '%';
+
+  // breakdown
+  const breakdown = document.getElementById('stat-breakdown');
+  breakdown.innerHTML = '';
+  const map   = (currentTab === 'character' || currentTab === 'egg') ? d.byRarity : d.byDiff;
+  const doneM = (currentTab === 'character' || currentTab === 'egg') ? d.doneByRarity : d.doneByDiff;
+
+  const COLORS = { common:'#9ca3af',uncommon:'#4ade80',rare:'#60a5fa',epic:'#c084fc',legendary:'#fbbf24',mythic:'#f472b6', easy:'#4ade80',normal:'#60a5fa',hard:'#f87171',boss:'#fbbf24' };
+  for (const [k, total] of Object.entries(map || {})) {
+    const done = doneM[k] || 0;
+    const div = document.createElement('div');
+    div.className = 'rarity-row';
+    div.innerHTML = `
+      <div class="rarity-name">
+        <span class="rarity-dot" style="background:${COLORS[k]||'#666'}"></span>${k}
+      </div>
+      <div class="rarity-count">${done}/${total}</div>`;
+    breakdown.appendChild(div);
+  }
+}
+
+// ─────────────────────────────────────────────
+// 이미지 생성 시작
+// ─────────────────────────────────────────────
+async function startGeneration() {
+  if (isGenerating) return;
+  isGenerating = true;
+
+  document.getElementById('btn-gen-img').disabled = true;
+  document.getElementById('btn-stop').style.display = 'block';
+  document.getElementById('progress-panel').classList.add('active');
+  document.getElementById('prog-log').innerHTML = '';
+  document.getElementById('prog-bar').style.width = '0%';
+  document.getElementById('prog-count').textContent = '0 / ?';
+
+  const opts = {
+    reset: document.getElementById('gen-reset').checked,
+    limit: parseInt(document.getElementById('gen-limit').value) || 0,
+  };
+  if (currentTab === 'character') {
+    const r = document.getElementById('filter-rarity').value;
+    if (r) opts.rarity = r;
+    opts.charCount = parseInt(document.getElementById('char-count').value) || 300;
+  } else if (currentTab === 'egg') {
+    const r = document.getElementById('filter-rarity').value;
+    if (r) opts.rarity = r;
+  } else {
+    const d = document.getElementById('filter-diff').value;
+    if (d) opts.difficulty = d;
+    opts.countPerDiff = parseInt(document.getElementById('enemy-count').value) || 75;
+  }
+
+  await ipcRenderer.invoke('start-generation', currentTab, opts);
+}
+
+async function stopGeneration() {
+  await ipcRenderer.invoke('cancel-generation');
+}
+
+// 진행 이벤트 수신
+ipcRenderer.on('generation-progress', (_, msg) => {
+  if (msg.type === 'log') {
+    addLog(msg.msg, 'info');
+    return;
+  }
+  if (msg.type === 'retry') {
+    addLog(msg.msg, 'fail');
+    return;
+  }
+  if (msg.type === 'start') {
+    document.getElementById('prog-count').textContent = `0 / ${msg.total}`;
+    addLog(`🚀 Starting ${msg.total} images...`, 'info');
+  } else if (msg.type === 'item-start') {
+    const label = msg.rarity ? `[${msg.rarity}]` : '';
+    addLog(`⏳ ${label} ${msg.slug}...`);
+  } else if (msg.type === 'item-done') {
+    const last = document.getElementById('prog-log').lastChild;
+    if (last) {
+      if (msg.success) {
+        last.className = 'log-line log-ok';
+        last.textContent = last.textContent.replace('⏳', '✅').replace('...', '');
+      } else {
+        last.className = 'log-line log-fail';
+        last.textContent = last.textContent.replace('⏳', '❌') + ` (${msg.error})`;
+      }
+    }
+  } else if (msg.type === 'done' || msg.type === 'cancelled') {
+    isGenerating = false;
+    document.getElementById('btn-gen-img').disabled = false;
+    document.getElementById('btn-stop').style.display = 'none';
+    document.getElementById('prog-bar').style.width = '100%';
+    if (msg.type === 'done') {
+      addLog(`🎉 Done! ✅${msg.success} ❌${msg.fail}`, 'ok');
+      toast(`✅ Done! ${msg.success} images generated.`);
+    } else {
+      addLog('⏹ Cancelled', 'fail');
+    }
+    loadStatus();
+    loadGallery();
+  }
+
+  // 진행률 바 업데이트
+  if (msg.type === 'item-done') {
+    const countEl = document.getElementById('prog-count');
+    const [cur, tot] = countEl.textContent.split(' / ').map(Number);
+    const next = (cur || 0) + 1;
+    countEl.textContent = `${next} / ${tot}`;
+    document.getElementById('prog-bar').style.width = `${Math.round(next / tot * 100)}%`;
+  }
+});
+
+function addLog(text, cls = '') {
+  const log  = document.getElementById('prog-log');
+  const line = document.createElement('div');
+  line.className = 'log-line' + (cls ? ` log-${cls}` : '');
+  line.textContent = text;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ─────────────────────────────────────────────
+// 갤러리
+// ─────────────────────────────────────────────
+async function loadGallery() {
+  const filterVal  = document.getElementById('gal-filter').value;
+  const rarityVal  = document.getElementById('gal-rarity').value;
+
+  const filter = {};
+  if (filterVal === 'done')    filter.onlyDone    = true;
+  if (filterVal === 'missing') filter.onlyMissing = true;
+  if (rarityVal) {
+    if (currentTab === 'character' || currentTab === 'egg') filter.rarity     = rarityVal;
+    else                                                    filter.difficulty = rarityVal;
+  }
+
+  const items = await ipcRenderer.invoke('get-images', currentTab, filter);
+  const grid  = document.getElementById('gallery');
+  grid.innerHTML = '';
+  document.getElementById('gal-count').textContent = `${items.length} items`;
+
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="emoji">🖼</div><p>No images found.<br>Generate data and start image generation first.</p></div>`;
+    return;
+  }
+
+  const COLORS = { common:'#9ca3af',uncommon:'#4ade80',rare:'#60a5fa',epic:'#c084fc',legendary:'#fbbf24',mythic:'#f472b6', easy:'#4ade80',normal:'#60a5fa',hard:'#f87171',boss:'#fbbf24' };
+
+  for (const item of items) {
+    const tag  = (currentTab === 'character' || currentTab === 'egg') ? item.rarity : item.difficulty;
+    const col  = COLORS[tag] || '#666';
+    const div  = document.createElement('div');
+    div.className = 'gallery-item' + (selectedSlugs.has(item.slug) ? ' selected' : '');
+    div.dataset.slug = item.slug;
+
+    const imgHTML = item.hasImage && item.imagePath
+      ? `<img src="file://${item.imagePath.replace(/\\/g,'/')}" alt="${item.slug}" loading="lazy">`
+      : `<div class="placeholder">❓</div>`;
+
+    div.innerHTML = `
+      <div class="select-check">✓</div>
+      ${!item.hasImage ? '<div class="missing-badge">no img</div>' : ''}
+      ${imgHTML}
+      <div class="info">
+        <div class="item-name">${item.slug}</div>
+        <div class="item-rarity" style="color:${col}">${tag}</div>
+      </div>
+      <button class="del-btn" onclick="deleteImage(event,'${item.slug}')">✕</button>`;
+
+    div.addEventListener('click', (e) => {
+      if (e.target.classList.contains('del-btn')) return;
+      toggleSelect(item.slug, div);
+    });
+    grid.appendChild(div);
+  }
+}
+
+function toggleSelect(slug, el) {
+  if (selectedSlugs.has(slug)) {
+    selectedSlugs.delete(slug);
+    el.classList.remove('selected');
+  } else {
+    selectedSlugs.add(slug);
+    el.classList.add('selected');
+  }
+  updateSelectBar();
+}
+
+function updateSelectBar() {
+  const bar = document.getElementById('select-bar');
+  const cnt = document.getElementById('sel-count');
+  if (selectedSlugs.size > 0) {
+    bar.classList.add('visible');
+    cnt.textContent = `${selectedSlugs.size}개 선택됨`;
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+
+function clearSelection() {
+  selectedSlugs.clear();
+  document.querySelectorAll('.gallery-item.selected').forEach(el => el.classList.remove('selected'));
+  updateSelectBar();
+}
+
+async function regenSelected() {
+  if (isGenerating || selectedSlugs.size === 0) return;
+  if (!confirm(`선택한 ${selectedSlugs.size}개 이미지를 재생성할까요?`)) return;
+
+  isGenerating = true;
+  document.getElementById('btn-gen-img').disabled = true;
+  document.getElementById('btn-stop').style.display = 'block';
+  document.getElementById('progress-panel').classList.add('active');
+  document.getElementById('prog-log').innerHTML = '';
+  document.getElementById('prog-bar').style.width = '0%';
+  document.getElementById('prog-count').textContent = '0 / ?';
+
+  await ipcRenderer.invoke('start-generation-selected', currentTab, Array.from(selectedSlugs));
+  clearSelection();
+}
+
+async function deleteImage(e, slug) {
+  e.stopPropagation();
+  if (!confirm(`Delete image: ${slug}?`)) return;
+  await ipcRenderer.invoke('delete-image', currentTab, slug);
+  loadGallery();
+  loadStatus();
+}
+
+// ─────────────────────────────────────────────
+// Require Map 갱신
+// ─────────────────────────────────────────────
+async function updateRequireMap() {
+  const r = await ipcRenderer.invoke('update-require-map');
+  if (r.ok) toast('✅ enemyImageMapper.js updated!');
+  else      toast(`❌ Error: ${r.error}`);
+}
+
+// ─────────────────────────────────────────────
+// 토스트
+// ─────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ─────────────────────────────────────────────
+// 초기화
+// ─────────────────────────────────────────────
+loadStatus();
+loadGallery();
+</script>
+</body>
+</html>
