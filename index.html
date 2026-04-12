@@ -739,29 +739,9 @@ function renderPage() {
   }
 
   const COLORS = { common:'#9ca3af',uncommon:'#4ade80',rare:'#60a5fa',epic:'#c084fc',legendary:'#fbbf24',mythic:'#f472b6', easy:'#4ade80',normal:'#60a5fa',hard:'#f87171',boss:'#fbbf24' };
-  const LABELS = { common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic', easy:'Easy',normal:'Normal',hard:'Hard',boss:'Boss' };
-
-  // 특정 등급/난이도 필터가 없을 때 등급 구분 헤더 표시
-  const filterVal  = document.getElementById('gal-filter').value;
-  const rarityVal  = document.getElementById('gal-rarity').value;
-  const showHeader = !rarityVal;
-
-  let lastTag = null;
-
   for (const item of pageItems) {
     const tag = (currentTab === 'character' || currentTab === 'egg') ? item.rarity : item.difficulty;
     const col = COLORS[tag] || '#666';
-
-    // 등급 구분 헤더 삽입
-    if (showHeader && tag !== lastTag) {
-      lastTag = tag;
-      const countInGroup = allItems.filter(i => ((currentTab === 'character' || currentTab === 'egg') ? i.rarity : i.difficulty) === tag).length;
-      const header = document.createElement('div');
-      header.className = 'rarity-header';
-      header.style.cssText = `grid-column:1/-1; padding:10px 4px 4px; border-top:1px solid ${col}33; margin-top:8px;`;
-      header.innerHTML = `<span style="color:${col};font-weight:700;font-size:13px;letter-spacing:.5px">${LABELS[tag] || tag}</span><span style="color:#555;font-size:11px;margin-left:8px">${countInGroup} items</span>`;
-      grid.appendChild(header);
-    }
 
     const div = document.createElement('div');
     div.className = 'gallery-item' + (selectedSlugs.has(item.slug) ? ' selected' : '');
