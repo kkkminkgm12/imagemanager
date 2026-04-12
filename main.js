@@ -74,9 +74,10 @@ ipcMain.handle('get-status', () => {
   ensureDir(ENEMY_DIR);
   ensureDir(EGG_DIR);
 
-  const chars   = readJson(CHAR_JSON)  || [];
-  const enemies = readJson(ENEMY_JSON) || [];
-  const eggs    = readJson(EGG_JSON)   || [];
+  // 실제 파일과 JSON 동기화 후 읽기
+  const chars   = syncJsonWithFiles(CHAR_JSON,  CHAR_DIR,  'character') || readJson(CHAR_JSON)  || [];
+  const enemies = syncJsonWithFiles(ENEMY_JSON, ENEMY_DIR, 'enemy')     || readJson(ENEMY_JSON) || [];
+  const eggs    = readJson(EGG_JSON) || [];
 
   const charDone  = countImages(CHAR_DIR,  chars);
   const enemyDone = countImages(ENEMY_DIR, enemies);
