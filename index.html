@@ -554,6 +554,8 @@ ipcRenderer.on('generation-progress', (_, msg) => {
       if (msg.success) {
         last.className = 'log-line log-ok';
         last.textContent = last.textContent.replace('⏳', '✅').replace('...', '');
+        // 성공 시 해당 갤러리 아이템 이미지만 즉시 갱신 (캐시버스터 포함)
+        refreshGalleryItem(msg.slug);
       } else {
         last.className = 'log-line log-fail';
         last.textContent = last.textContent.replace('⏳', '❌') + ` (${msg.error})`;
@@ -596,6 +598,40 @@ function addLog(text, cls = '') {
 // ─────────────────────────────────────────────
 // 갤러리
 // ─────────────────────────────────────────────
+
+// 생성 완료된 단일 아이템의 이미지만 즉시 교체 (전체 리렌더 없이)
+async function refreshGalleryItem(slug) {
+  const items = await ipcRenderer.invoke('get-images', currentTab, {});
+  const item  = items.find(i => i.slug === slug);
+  if (!item || !item.hasImage || !item.imagePath) return;
+
+  const el = document.querySelector(`.gallery-item[data-slug="${slug}"]`);
+  if (!el) return;
+
+  const ts  = Date.now(); // 캐시버스터
+  const src = `file://${item.imagePath.replace(/\\/g, '/')}?t=${ts}`;
+
+  // placeholder → img 교체 또는 기존 img src 업데이트
+  const existing = el.querySelector('img');
+  const placeholder = el.querySelector('.placeholder');
+  if (existing) {
+    existing.src = src;
+  } else if (placeholder) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = slug;
+    img.style.width = '100%';
+    img.style.aspectRatio = '1';
+    img.style.objectFit = 'cover';
+    img.style.imageRendering = 'pixelated';
+    placeholder.replaceWith(img);
+  }
+
+  // missing-badge 제거
+  const badge = el.querySelector('.missing-badge');
+  if (badge) badge.remove();
+}
+
 async function loadGallery() {
   const filterVal  = document.getElementById('gal-filter').value;
   const rarityVal  = document.getElementById('gal-rarity').value;
@@ -628,7 +664,7 @@ async function loadGallery() {
     div.dataset.slug = item.slug;
 
     const imgHTML = item.hasImage && item.imagePath
-      ? `<img src="file://${item.imagePath.replace(/\\/g,'/')}" alt="${item.slug}" loading="lazy">`
+      ? `<img src="file://${item.imagePath.replace(/\\/g,'/')}?t=${Date.now()}" alt="${item.slug}" loading="lazy">`
       : `<div class="placeholder">❓</div>`;
 
     div.innerHTML = `
