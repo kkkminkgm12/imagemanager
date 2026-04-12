@@ -2,8 +2,9 @@
 /**
  * characterGenerator.js
  * 플레이어 캐릭터 이미지 프롬프트 생성
- * 스타일: 고퀄리티 픽셀아트 — 반사실적 조명/재질, 희귀도별 실루엣 변화
+ * 스타일: styleConfig.js 기반 동적 조합 (기본값: 픽셀아트 × 포켓몬 느낌)
  */
+const { buildStylePrompt, DEFAULT_STYLE_TYPE, DEFAULT_STYLE_THEME } = require('./styleConfig');
 
 const RARITY_LIST = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
 
@@ -87,28 +88,27 @@ const POSES = [
 
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-function buildPrompt(animal, element, rarity, pose) {
-  const cfg = RARITY_CONFIG[rarity];
+function buildPrompt(animal, element, rarity, pose, styleType = DEFAULT_STYLE_TYPE, styleTheme = DEFAULT_STYLE_THEME) {
+  const cfg   = RARITY_CONFIG[rarity];
+  const style = buildStylePrompt(styleType, styleTheme);
 
   return [
-    // ① 품질 앵커
-    `ultra polished premium game asset,`,
-    `high-quality pixel art creature character,`,
+    // ① 품질 앵커 + 스타일 선언 (styleConfig 주입)
+    style.prefix,
 
-    // ② 스타일
-    `inspired by classic monster-collecting games but fully original, not copying any existing character,`,
-    `high-resolution pixel art (64x64 to 128x128 feel),`,
-    `crisp sharp pixels, no blur, no anti-aliasing, no smooth gradients,`,
-    `hand-crafted pixel style, semi-realistic rendering within pixel constraints,`,
+    // ② 렌더링 방식 (styleConfig 주입)
+    style.rendering,
 
-    // ③ 조명 / 깊이
+    // ③ 분위기/테마 키워드 (styleConfig 주입)
+    style.theme,
+
+    // ④ 조명 / 깊이 (희귀도별 고정)
     `${cfg.lighting},`,
     `subtle ambient occlusion in body crevices,`,
     `rim lighting for depth separation from background,`,
     `glossy specular highlights on eyes and shiny surfaces,`,
-    `pixel cluster shading to simulate soft gradients,`,
 
-    // ④ 캐릭터 설정
+    // ⑤ 캐릭터 설정
     `a single original creature based on ${animal} motif,`,
     `elemental type: ${element.type},`,
     `distinctive features: ${element.feature},`,
@@ -116,28 +116,29 @@ function buildPrompt(animal, element, rarity, pose) {
     `silhouette: ${cfg.silhouette},`,
     `design extras: ${cfg.extras},`,
 
-    // ⑤ 색상
-    `controlled rich color palette — ${element.palette},`,
+    // ⑥ 색상 (스타일 colorBias + 원소 palette 조합)
+    `color direction: ${style.meta.colorBias},`,
+    `element palette: ${element.palette},`,
     `subtle hue shifting in shadow tones and highlight tones,`,
 
-    // ⑥ 포즈 / 뷰 / 비율
+    // ⑦ 포즈 / 뷰 / 비율
     `${pose},`,
     `cute stylized proportions with large expressive head, compact body,`,
     `large eyes with reflective glossy highlights and detailed iris,`,
     `full body visible, centered composition,`,
 
-    // ⑦ 희귀도 실루엣 / 오라
+    // ⑧ 희귀도 실루엣 / 오라
     `rarity tier: ${rarity} — ${cfg.aura},`,
 
-    // ⑧ 배경
+    // ⑨ 배경
     `clean minimal background, soft neutral gradient or pure white,`,
 
-    // ⑨ 부정 조건
+    // ⑩ 부정 조건 (기본 + 스타일별 negative 합산)
     `no text, no watermark, no border frame, no UI elements,`,
     `no multiple characters, no background scenery or characters,`,
     `no existing Pokémon or copyrighted character designs,`,
-    `no photorealistic rendering, no 3D look, no oil painting, no watercolor,`,
-    `no villain or evil expression`,
+    `no villain or evil expression,`,
+    style.negative,
   ].join(' ');
 }
 
@@ -145,6 +146,10 @@ function generateCharacterData(opts = {}) {
   const result = [];
   let id = 1;
   const seen = new Set();
+
+  // style 옵션 (없으면 기본값)
+  const styleType  = opts.styleType  || DEFAULT_STYLE_TYPE;
+  const styleTheme = opts.styleTheme || DEFAULT_STYLE_THEME;
 
   for (const rarity of RARITY_LIST) {
     const cfg   = RARITY_CONFIG[rarity];
@@ -161,7 +166,7 @@ function generateCharacterData(opts = {}) {
 
       const pose   = POSES[i % POSES.length];
       const slug   = `char_${rarity}_${String(id).padStart(3, '0')}`;
-      const prompt = buildPrompt(animal, element, rarity, pose);
+      const prompt = buildPrompt(animal, element, rarity, pose, styleType, styleTheme);
 
       result.push({
         id,
@@ -170,6 +175,7 @@ function generateCharacterData(opts = {}) {
         parts: { animal, elementType: element.type },
         pose,
         prompt,
+        style: { styleType, styleTheme },  // 생성 시 사용된 스타일 기록
         imageUrl: null,
         createdAt: new Date().toISOString(),
       });
@@ -182,4 +188,4 @@ function generateCharacterData(opts = {}) {
   return result;
 }
 
-module.exports = { generateCharacterData };
+module.exports = { generateCharacterData, buildPrompt };

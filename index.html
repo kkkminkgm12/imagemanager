@@ -45,7 +45,29 @@
 
   /* ── 컨트롤 ── */
   .control-group { margin-bottom: 16px; }
-  .control-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .control-label { font-size: 12px; color: #888; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+
+  /* 도움말 툴팁 */
+  .help-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #2a2a4a; color: #666; font-size: 9px; font-weight: 700;
+    cursor: default; flex-shrink: 0; position: relative;
+    border: 1px solid #3a3a6a;
+  }
+  .help-icon:hover { background: #3a3a6a; color: #a78bfa; }
+  .help-icon .tooltip {
+    display: none; position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+    background: #1a1a2e; border: 1px solid #3a3a6a; border-radius: 8px;
+    padding: 10px 12px; width: 200px; font-size: 11px; color: #ccc; line-height: 1.6;
+    z-index: 100; pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5);
+  }
+  /* 왼쪽에 붙는 경우 */
+  .help-icon .tooltip.left {
+    left: auto; right: 20px;
+  }
+  .help-icon:hover .tooltip { display: block; }
   select, input[type=number] {
     width: 100%; background: #1a1a2e; border: 1px solid #2a2a4a; color: #e0e0f0;
     padding: 8px 10px; border-radius: 8px; font-size: 13px; outline: none;
@@ -139,9 +161,61 @@
   .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
   .empty-state p { font-size: 14px; }
 
+  /* ── 페이지네이션 ── */
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 20px 0 8px; }
+  .pg-btn {
+    min-width: 32px; height: 32px; border-radius: 6px; border: 1px solid #2a2a4a;
+    background: #1a1a2e; color: #888; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all .15s; padding: 0 8px;
+  }
+  .pg-btn:hover:not(:disabled) { border-color: #7c3aed; color: #a78bfa; }
+  .pg-btn.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+  .pg-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .pg-ellipsis { color: #555; font-size: 12px; padding: 0 4px; line-height: 32px; }
+  .pg-info { font-size: 11px; color: #555; margin-left: 8px; }
+
   /* ── 토스트 ── */
   .toast { position: fixed; bottom: 24px; right: 24px; background: #1e1e3a; border: 1px solid #3a3a6a; color: #a78bfa; padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; }
   .toast.show { opacity: 1; }
+
+  /* ── 스타일 옵션 ── */
+  .style-section { margin-bottom: 4px; }
+  .style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 8px; }
+  .style-card {
+    background: #1a1a2e; border: 1.5px solid #2a2a4a; border-radius: 8px;
+    padding: 7px 6px; cursor: pointer; transition: all .15s;
+    text-align: center; user-select: none;
+  }
+  .style-card:hover { border-color: #5a4a8a; background: #20204a; }
+  .style-card.selected { border-color: #a78bfa; background: #2a1f4a; box-shadow: 0 0 0 1px #a78bfa44; }
+  .style-card .card-icon { font-size: 16px; line-height: 1; margin-bottom: 3px; }
+  .style-card .card-label { font-size: 10px; font-weight: 700; color: #ccc; }
+  .style-card.selected .card-label { color: #a78bfa; }
+
+  /* 테마 카드 — 5개라 세로 목록으로 */
+  .style-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .style-list-item {
+    background: #1a1a2e; border: 1.5px solid #2a2a4a; border-radius: 8px;
+    padding: 7px 10px; cursor: pointer; transition: all .15s;
+    display: flex; align-items: center; gap: 8px; user-select: none;
+  }
+  .style-list-item:hover { border-color: #5a4a8a; background: #20204a; }
+  .style-list-item.selected { border-color: #7c3aed; background: #2a1f4a; box-shadow: 0 0 0 1px #7c3aed44; }
+  .style-list-item .item-icon { font-size: 14px; flex-shrink: 0; }
+  .style-list-item .item-text { flex: 1; }
+  .style-list-item .item-label { font-size: 11px; font-weight: 700; color: #ccc; }
+  .style-list-item .item-mood  { font-size: 9px; color: #666; margin-top: 1px; }
+  .style-list-item.selected .item-label { color: #c084fc; }
+  .style-list-item.selected .item-mood  { color: #9a6adc; }
+  .style-list-item .item-check { font-size: 11px; color: #7c3aed; opacity: 0; transition: opacity .1s; }
+  .style-list-item.selected .item-check { opacity: 1; }
+
+  /* 스타일 요약 칩 */
+  .style-summary { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; min-height: 20px; }
+  .style-chip {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+    background: #2a1f4a; color: #a78bfa; border: 1px solid #4a3a7a;
+  }
 </style>
 </head>
 <body>
@@ -174,21 +248,103 @@
     </div>
     <div id="stat-breakdown"></div>
 
+    <!-- 스타일 옵션 -->
+    <div class="section-title">Style Options</div>
+    <div class="style-section">
+      <div class="control-label">렌더링 방식</div>
+      <div class="style-grid" id="style-type-grid">
+        <div class="style-card selected" data-value="pixel" onclick="selectStyleType('pixel')">
+          <div class="card-icon">👾</div>
+          <div class="card-label">픽셀아트</div>
+        </div>
+        <div class="style-card" data-value="2d-pixel" onclick="selectStyleType('2d-pixel')">
+          <div class="card-icon">🕹️</div>
+          <div class="card-label">2D 픽셀</div>
+        </div>
+        <div class="style-card" data-value="2d" onclick="selectStyleType('2d')">
+          <div class="card-icon">🎨</div>
+          <div class="card-label">2D</div>
+        </div>
+        <div class="style-card" data-value="3d" onclick="selectStyleType('3d')">
+          <div class="card-icon">🎲</div>
+          <div class="card-label">3D</div>
+        </div>
+      </div>
+
+      <div class="control-label" style="margin-top:6px">분위기 테마</div>
+      <div class="style-list" id="style-theme-list">
+        <div class="style-list-item selected" data-value="pokemon" onclick="selectStyleTheme('pokemon')">
+          <div class="item-icon">⚡</div>
+          <div class="item-text">
+            <div class="item-label">포켓몬 느낌</div>
+            <div class="item-mood">cheerful · friendly · cute</div>
+          </div>
+          <div class="item-check">✓</div>
+        </div>
+        <div class="style-list-item" data-value="digimon" onclick="selectStyleTheme('digimon')">
+          <div class="item-icon">🔱</div>
+          <div class="item-text">
+            <div class="item-label">디지몬 느낌</div>
+            <div class="item-mood">powerful · mechanical · intense</div>
+          </div>
+          <div class="item-check">✓</div>
+        </div>
+        <div class="style-list-item" data-value="horror" onclick="selectStyleTheme('horror')">
+          <div class="item-icon">💀</div>
+          <div class="item-text">
+            <div class="item-label">호러</div>
+            <div class="item-mood">sinister · grotesque · dark</div>
+          </div>
+          <div class="item-check">✓</div>
+        </div>
+        <div class="style-list-item" data-value="fantasy" onclick="selectStyleTheme('fantasy')">
+          <div class="item-icon">🐉</div>
+          <div class="item-text">
+            <div class="item-label">판타지</div>
+            <div class="item-mood">majestic · mystical · epic</div>
+          </div>
+          <div class="item-check">✓</div>
+        </div>
+        <div class="style-list-item" data-value="scifi" onclick="selectStyleTheme('scifi')">
+          <div class="item-icon">🚀</div>
+          <div class="item-text">
+            <div class="item-label">SF</div>
+            <div class="item-mood">futuristic · alien · cyber</div>
+          </div>
+          <div class="item-check">✓</div>
+        </div>
+      </div>
+
+      <div class="style-summary" id="style-summary">
+        <span class="style-chip">👾 픽셀아트</span>
+        <span class="style-chip">⚡ 포켓몬 느낌</span>
+      </div>
+    </div>
+
     <!-- 이미지 생성 -->
     <div class="section-title">Generate Images (AI)</div>
     <div class="control-group" id="ctrl-count-char">
-      <div class="control-label">Total characters (÷6 per rarity)</div>
+      <div class="control-label">
+        Total characters (÷6 per rarity)
+        <span class="help-icon">?<span class="tooltip">생성할 총 캐릭터 수.<br>6의 배수로 입력하면 등급(common~mythic) 6개에 균등 분배됩니다.<br>예) 300 → 등급별 50개씩</span></span>
+      </div>
       <input type="number" id="char-count" value="300" min="6" max="3000" step="6">
     </div>
     <div class="control-group" id="ctrl-count-enemy" style="display:none">
-      <div class="control-label">Count per difficulty</div>
+      <div class="control-label">
+        Count per difficulty
+        <span class="help-icon">?<span class="tooltip">난이도별 생성할 적 수.<br>easy / normal / hard / boss 각각 이 수만큼 생성됩니다.<br>예) 75 → 총 300개</span></span>
+      </div>
       <input type="number" id="enemy-count" value="75" min="5" max="500">
     </div>
     <div class="control-group" id="ctrl-egg-info" style="display:none">
       <div class="control-label">Egg count: 6 (1 per rarity, fixed)</div>
     </div>
     <div class="control-group" id="ctrl-filter-rarity">
-      <div class="control-label">Rarity filter (optional)</div>
+      <div class="control-label">
+        Rarity filter (optional)
+        <span class="help-icon">?<span class="tooltip">특정 등급만 골라서 생성할 때 사용.<br>예) Legendary가 48/50이면 → Legendary 선택 후 Max를 2로 설정해 2개만 추가 생성</span></span>
+      </div>
       <select id="filter-rarity">
         <option value="">All rarities</option>
         <option value="common">Common</option>
@@ -200,7 +356,10 @@
       </select>
     </div>
     <div class="control-group" id="ctrl-filter-diff" style="display:none">
-      <div class="control-label">Difficulty filter (optional)</div>
+      <div class="control-label">
+        Difficulty filter (optional)
+        <span class="help-icon">?<span class="tooltip">특정 난이도만 골라서 생성할 때 사용.<br>예) Hard만 선택하면 hard 등급 적만 생성됩니다.</span></span>
+      </div>
       <select id="filter-diff">
         <option value="">All difficulties</option>
         <option value="easy">Easy</option>
@@ -210,11 +369,15 @@
       </select>
     </div>
     <div class="control-group">
-      <div class="control-label">Max images this run (0 = all)</div>
+      <div class="control-label">
+        Max images this run (0 = all)
+        <span class="help-icon">?<span class="tooltip">이번 실행에서 생성할 최대 이미지 수.<br>0이면 조건에 맞는 전체를 생성.<br>예) 5로 설정하면 5개만 먼저 생성해 결과를 미리 확인 가능</span></span>
+      </div>
       <input type="number" id="gen-limit" value="0" min="0" max="9999">
     </div>
     <label class="checkbox-row">
       <input type="checkbox" id="gen-reset"> Regenerate existing images
+      <span class="help-icon">?<span class="tooltip">체크 시 이미 생성된 이미지도 덮어써서 재생성.<br>미체크 시 이미지가 없는 항목만 생성합니다.</span></span>
     </label>
     <button class="btn btn-primary" id="btn-gen-img" onclick="startGeneration()">🚀 Start Generation</button>
     <button class="btn btn-stop btn-danger" id="btn-stop" onclick="stopGeneration()">⏹ Stop</button>
@@ -267,6 +430,9 @@
 
     <!-- 갤러리 -->
     <div class="gallery-grid" id="gallery"></div>
+
+    <!-- 페이지네이션 -->
+    <div class="pagination" id="pagination"></div>
   </div>
 </div>
 
@@ -278,6 +444,53 @@ const { ipcRenderer } = require('electron');
 let currentTab = 'character';
 let isGenerating = false;
 let selectedSlugs = new Set();
+
+// ── 페이지네이션 상태 ──
+const PAGE_SIZE = 60;
+let currentPage = 1;
+let allItems    = [];  // 현재 탭의 전체 필터링된 아이템 캐시
+
+// ── 스타일 옵션 상태 ──
+let currentStyleType  = 'pixel';
+let currentStyleTheme = 'pokemon';
+
+const STYLE_TYPE_META = {
+  'pixel':    { icon: '👾', label: '픽셀아트' },
+  '2d-pixel': { icon: '🕹️', label: '2D 픽셀' },
+  '2d':       { icon: '🎨', label: '2D' },
+  '3d':       { icon: '🎲', label: '3D' },
+};
+const STYLE_THEME_META = {
+  'pokemon': { icon: '⚡', label: '포켓몬 느낌' },
+  'digimon': { icon: '🔱', label: '디지몬 느낌' },
+  'horror':  { icon: '💀', label: '호러' },
+  'fantasy': { icon: '🐉', label: '판타지' },
+  'scifi':   { icon: '🚀', label: 'SF' },
+};
+
+function selectStyleType(value) {
+  currentStyleType = value;
+  document.querySelectorAll('#style-type-grid .style-card').forEach(el => {
+    el.classList.toggle('selected', el.dataset.value === value);
+  });
+  updateStyleSummary();
+}
+
+function selectStyleTheme(value) {
+  currentStyleTheme = value;
+  document.querySelectorAll('#style-theme-list .style-list-item').forEach(el => {
+    el.classList.toggle('selected', el.dataset.value === value);
+  });
+  updateStyleSummary();
+}
+
+function updateStyleSummary() {
+  const t = STYLE_TYPE_META[currentStyleType]  || {};
+  const m = STYLE_THEME_META[currentStyleTheme] || {};
+  document.getElementById('style-summary').innerHTML =
+    `<span class="style-chip">${t.icon} ${t.label}</span>` +
+    `<span class="style-chip">${m.icon} ${m.label}</span>`;
+}
 
 // ─────────────────────────────────────────────
 // 탭 전환
@@ -294,6 +507,7 @@ function switchTab(tab) {
   // 컨트롤 토글
   selectedSlugs.clear();
   updateSelectBar();
+  currentPage = 1;
   document.getElementById('ctrl-count-char').style.display    = tab === 'character' ? '' : 'none';
   document.getElementById('ctrl-count-enemy').style.display   = tab === 'enemy'     ? '' : 'none';
   document.getElementById('ctrl-egg-info').style.display      = tab === 'egg'       ? '' : 'none';
@@ -353,8 +567,10 @@ async function startGeneration() {
   document.getElementById('prog-count').textContent = '0 / ?';
 
   const opts = {
-    reset: document.getElementById('gen-reset').checked,
-    limit: parseInt(document.getElementById('gen-limit').value) || 0,
+    reset:      document.getElementById('gen-reset').checked,
+    limit:      parseInt(document.getElementById('gen-limit').value) || 0,
+    styleType:  currentStyleType,
+    styleTheme: currentStyleTheme,
   };
   if (currentTab === 'character') {
     const r = document.getElementById('filter-rarity').value;
@@ -398,6 +614,8 @@ ipcRenderer.on('generation-progress', (_, msg) => {
       if (msg.success) {
         last.className = 'log-line log-ok';
         last.textContent = last.textContent.replace('⏳', '✅').replace('...', '');
+        // 성공 시 해당 갤러리 아이템 이미지만 즉시 갱신 (캐시버스터 포함)
+        refreshGalleryItem(msg.slug);
       } else {
         last.className = 'log-line log-fail';
         last.textContent = last.textContent.replace('⏳', '❌') + ` (${msg.error})`;
@@ -414,8 +632,8 @@ ipcRenderer.on('generation-progress', (_, msg) => {
     } else {
       addLog('⏹ Cancelled', 'fail');
     }
+    // 상태 수치만 갱신 — 갤러리는 이미 item-done마다 실시간 교체됐으므로 리렌더 불필요
     loadStatus();
-    loadGallery();
   }
 
   // 진행률 바 업데이트
@@ -440,9 +658,53 @@ function addLog(text, cls = '') {
 // ─────────────────────────────────────────────
 // 갤러리
 // ─────────────────────────────────────────────
+
+// 생성 완료된 단일 아이템의 이미지만 깜빡임 없이 교체
+// 새 이미지를 메모리에 미리 로드한 뒤 한 번에 교체 → 깜빡임 없음
+async function refreshGalleryItem(slug) {
+  // allItems 캐시 업데이트
+  const fresh = await ipcRenderer.invoke('get-images', currentTab, {});
+  const item  = fresh.find(i => i.slug === slug);
+  // allItems에서도 해당 항목 imageUrl/hasImage 갱신
+  const idx = allItems.findIndex(i => i.slug === slug);
+  if (idx !== -1 && item) allItems[idx] = item;
+  if (!item || !item.hasImage || !item.imagePath) return;
+
+  const el = document.querySelector(`.gallery-item[data-slug="${slug}"]`);
+  if (!el) return;
+
+  const src = `file://${item.imagePath.replace(/\\/g, '/')}?t=${Date.now()}`;
+
+  // 새 이미지를 메모리에서 완전히 로드한 뒤 DOM 교체 (깜빡임 방지)
+  await new Promise((resolve) => {
+    const preload = new Image();
+    preload.onload  = resolve;
+    preload.onerror = resolve; // 실패해도 진행
+    preload.src = src;
+  });
+
+  // 로드 완료 후 한 번에 교체
+  const existing    = el.querySelector('img');
+  const placeholder = el.querySelector('.placeholder');
+  if (existing) {
+    existing.src = src;
+  } else if (placeholder) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = slug;
+    img.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;image-rendering:pixelated;';
+    placeholder.replaceWith(img);
+  }
+
+  // missing-badge 제거
+  const badge = el.querySelector('.missing-badge');
+  if (badge) badge.remove();
+}
+
+// 필터 변경 시 1페이지부터 다시 로드
 async function loadGallery() {
-  const filterVal  = document.getElementById('gal-filter').value;
-  const rarityVal  = document.getElementById('gal-rarity').value;
+  const filterVal = document.getElementById('gal-filter').value;
+  const rarityVal = document.getElementById('gal-rarity').value;
 
   const filter = {};
   if (filterVal === 'done')    filter.onlyDone    = true;
@@ -452,27 +714,42 @@ async function loadGallery() {
     else                                                    filter.difficulty = rarityVal;
   }
 
-  const items = await ipcRenderer.invoke('get-images', currentTab, filter);
-  const grid  = document.getElementById('gallery');
-  grid.innerHTML = '';
-  document.getElementById('gal-count').textContent = `${items.length} items`;
+  allItems    = await ipcRenderer.invoke('get-images', currentTab, filter);
+  currentPage = 1;
+  renderPage();
+}
 
-  if (items.length === 0) {
+// 현재 페이지 렌더링
+function renderPage() {
+  const total     = allItems.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  currentPage     = Math.min(currentPage, totalPages);
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = allItems.slice(start, start + PAGE_SIZE);
+
+  const grid = document.getElementById('gallery');
+  grid.innerHTML = '';
+  document.getElementById('gal-count').textContent =
+    `${total} items (${currentPage}/${totalPages} 페이지)`;
+
+  if (total === 0) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="emoji">🖼</div><p>No images found.<br>Generate data and start image generation first.</p></div>`;
+    document.getElementById('pagination').innerHTML = '';
     return;
   }
 
   const COLORS = { common:'#9ca3af',uncommon:'#4ade80',rare:'#60a5fa',epic:'#c084fc',legendary:'#fbbf24',mythic:'#f472b6', easy:'#4ade80',normal:'#60a5fa',hard:'#f87171',boss:'#fbbf24' };
 
-  for (const item of items) {
-    const tag  = (currentTab === 'character' || currentTab === 'egg') ? item.rarity : item.difficulty;
-    const col  = COLORS[tag] || '#666';
-    const div  = document.createElement('div');
+  for (const item of pageItems) {
+    const tag = (currentTab === 'character' || currentTab === 'egg') ? item.rarity : item.difficulty;
+    const col = COLORS[tag] || '#666';
+    const div = document.createElement('div');
     div.className = 'gallery-item' + (selectedSlugs.has(item.slug) ? ' selected' : '');
     div.dataset.slug = item.slug;
 
     const imgHTML = item.hasImage && item.imagePath
-      ? `<img src="file://${item.imagePath.replace(/\\/g,'/')}" alt="${item.slug}" loading="lazy">`
+      ? `<img src="file://${item.imagePath.replace(/\\/g,'/')}?t=${Date.now()}" alt="${item.slug}" loading="lazy">`
       : `<div class="placeholder">❓</div>`;
 
     div.innerHTML = `
@@ -491,6 +768,63 @@ async function loadGallery() {
     });
     grid.appendChild(div);
   }
+
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  const pg = document.getElementById('pagination');
+  pg.innerHTML = '';
+  if (totalPages <= 1) return;
+
+  const btn = (label, page, active = false, disabled = false) => {
+    const b = document.createElement('button');
+    b.className = 'pg-btn' + (active ? ' active' : '');
+    b.textContent = label;
+    b.disabled = disabled;
+    if (!disabled && !active) b.onclick = () => goPage(page);
+    return b;
+  };
+  const ellipsis = () => {
+    const s = document.createElement('span');
+    s.className = 'pg-ellipsis';
+    s.textContent = '…';
+    return s;
+  };
+
+  // 이전
+  pg.appendChild(btn('‹', currentPage - 1, false, currentPage === 1));
+
+  // 페이지 번호 (최대 7개 표시)
+  const pages = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+    pages.forEach(p => pg.appendChild(btn(p, p, p === currentPage)));
+  } else {
+    pg.appendChild(btn(1, 1, currentPage === 1));
+    if (currentPage > 3) pg.appendChild(ellipsis());
+    for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) {
+      pg.appendChild(btn(p, p, p === currentPage));
+    }
+    if (currentPage < totalPages - 2) pg.appendChild(ellipsis());
+    pg.appendChild(btn(totalPages, totalPages, currentPage === totalPages));
+  }
+
+  // 다음
+  pg.appendChild(btn('›', currentPage + 1, false, currentPage === totalPages));
+
+  // 페이지 정보
+  const info = document.createElement('span');
+  info.className = 'pg-info';
+  info.textContent = `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, allItems.length)} / ${allItems.length}`;
+  pg.appendChild(info);
+}
+
+function goPage(page) {
+  currentPage = page;
+  renderPage();
+  // 갤러리 상단으로 스크롤
+  document.getElementById('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function toggleSelect(slug, el) {
@@ -533,7 +867,8 @@ async function regenSelected() {
   document.getElementById('prog-bar').style.width = '0%';
   document.getElementById('prog-count').textContent = '0 / ?';
 
-  await ipcRenderer.invoke('start-generation-selected', currentTab, Array.from(selectedSlugs));
+  const styleOpts = { styleType: currentStyleType, styleTheme: currentStyleTheme };
+  await ipcRenderer.invoke('start-generation-selected', currentTab, Array.from(selectedSlugs), styleOpts);
   clearSelection();
 }
 

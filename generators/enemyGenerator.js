@@ -2,8 +2,9 @@
 /**
  * enemyGenerator.js
  * 적 캐릭터 이미지 프롬프트 데이터 생성
- * 스타일: 포켓몬 스타일 2D 픽셀아트, 빌런/악당
+ * 스타일: styleConfig.js 기반 동적 조합 (기본값: 픽셀아트 × 포켓몬 느낌)
  */
+const { buildStylePrompt, DEFAULT_STYLE_TYPE, DEFAULT_STYLE_THEME } = require('./styleConfig');
 
 const CREATURE_POOL = {
   easy: [
@@ -99,27 +100,51 @@ function calcRarity(difficulty, index) {
   return (index % 2 === 0) ? 'legendary' : 'mythic';
 }
 
-function buildPrompt(difficulty, creature, rarity, pose) {
-  const cfg = DIFF_CONFIG[difficulty];
+function buildPrompt(difficulty, creature, rarity, pose, styleType = DEFAULT_STYLE_TYPE, styleTheme = DEFAULT_STYLE_THEME) {
+  const cfg   = DIFF_CONFIG[difficulty];
+  const style = buildStylePrompt(styleType, styleTheme);
+
   return [
-    `pixel art, pokemon-style 2D villain sprite,`,
-    `${cfg.pixelSize} pixel sprite, ${cfg.spriteNote},`,
+    // ① 품질 앵커 + 스타일 선언 (styleConfig 주입)
+    style.prefix,
+
+    // ② 렌더링 방식 (styleConfig 주입)
+    style.rendering,
+
+    // ③ 분위기/테마 (적 특성에 맞게 어두운 방향으로 고정 오버라이드)
+    `menacing villain creature design, fierce and threatening expression,`,
+    `${style.meta.mood} visual direction,`,
+
+    // ④ 캐릭터 설정 (난이도별)
+    `${cfg.pixelSize} sprite feel, ${cfg.spriteNote},`,
     `a single villain monster: ${creature.body},`,
-    `distinctive feature: ${creature.feature}, color scheme: ${creature.color},`,
-    `${pose}, fierce glowing eyes, menacing villain expression,`,
-    `full body visible, front-facing, centered,`,
-    `clean hard pixel edges, no anti-aliasing,`,
-    `limited ${cfg.paletteBase} palette, flat solid colors, no gradients,`,
-    `pixel-perfect sprite sheet style, pokemon game freak sprite style,`,
+    `distinctive feature: ${creature.feature},`,
+    `color scheme: ${creature.color} (mood: ${style.meta.colorBias}),`,
+
+    // ⑤ 포즈
+    `${pose}, fierce glowing eyes,`,
+    `full body visible, front-facing, centered composition,`,
+
+    // ⑥ 색상 팔레트 제약
+    `limited ${cfg.paletteBase} palette,`,
+
+    // ⑦ 배경
     `white background, bold black pixel outline,`,
+
+    // ⑧ 부정 조건 (기본 + 스타일별 negative 합산)
     `no text, no watermark, no border frame, no multiple creatures,`,
-    `no cute friendly expression, no smiling, no happy face`,
+    `no cute friendly expression, no smiling, no happy face,`,
+    style.negative,
   ].join(' ');
 }
 
 function generateEnemyData(opts = {}) {
   const result = [];
   let id = 1;
+
+  // style 옵션 (없으면 기본값)
+  const styleType  = opts.styleType  || DEFAULT_STYLE_TYPE;
+  const styleTheme = opts.styleTheme || DEFAULT_STYLE_THEME;
 
   for (const diff of ['easy', 'normal', 'hard', 'boss']) {
     const cfg   = DIFF_CONFIG[diff];
@@ -132,7 +157,7 @@ function generateEnemyData(opts = {}) {
       const rarity   = calcRarity(diff, i);
       const pose     = POSES[Math.floor(i / pool.length) % POSES.length];
       const slug     = `enemy_${diff}_${String(id).padStart(3, '0')}`;
-      const prompt   = buildPrompt(diff, creature, rarity, pose);
+      const prompt   = buildPrompt(diff, creature, rarity, pose, styleType, styleTheme);
 
       result.push({
         id,
@@ -142,6 +167,7 @@ function generateEnemyData(opts = {}) {
         name:     names[i % names.length],
         creature: `${creature.body} (${creature.feature})`,
         prompt,
+        style: { styleType, styleTheme },  // 생성 시 사용된 스타일 기록
         imageUrl: null,
         createdAt: new Date().toISOString(),
       });
@@ -152,4 +178,4 @@ function generateEnemyData(opts = {}) {
   return result;
 }
 
-module.exports = { generateEnemyData };
+module.exports = { generateEnemyData, buildPrompt };
