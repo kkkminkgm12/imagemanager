@@ -336,8 +336,12 @@
       </div>
       <input type="number" id="enemy-count" value="75" min="5" max="500">
     </div>
-    <div class="control-group" id="ctrl-egg-info" style="display:none">
-      <div class="control-label">Egg count: 6 (1 per rarity, fixed)</div>
+    <div class="control-group" id="ctrl-count-egg" style="display:none">
+      <div class="control-label">
+        Count per rarity
+        <span class="help-icon" data-tip="등급(common~mythic)별로 생성할 알 수.&#10;예) 3이면 등급 6개 × 3 = 총 18개 생성.&#10;1이면 등급별 1개씩 기본 6개.">?</span>
+      </div>
+      <input type="number" id="egg-count" value="1" min="1" max="100">
     </div>
     <div class="control-group" id="ctrl-filter-rarity">
       <div class="control-label">
@@ -509,7 +513,7 @@ function switchTab(tab) {
   currentPage = 1;
   document.getElementById('ctrl-count-char').style.display    = tab === 'character' ? '' : 'none';
   document.getElementById('ctrl-count-enemy').style.display   = tab === 'enemy'     ? '' : 'none';
-  document.getElementById('ctrl-egg-info').style.display      = tab === 'egg'       ? '' : 'none';
+  document.getElementById('ctrl-count-egg').style.display     = tab === 'egg'       ? '' : 'none';
   document.getElementById('ctrl-filter-rarity').style.display = (tab === 'character' || tab === 'egg') ? '' : 'none';
   document.getElementById('ctrl-filter-diff').style.display   = tab === 'enemy'     ? '' : 'none';
   document.getElementById('btn-update-map').style.display     = tab === 'enemy'     ? '' : 'none';
@@ -578,6 +582,7 @@ async function startGeneration() {
   } else if (currentTab === 'egg') {
     const r = document.getElementById('filter-rarity').value;
     if (r) opts.rarity = r;
+    opts.countPerRarity = parseInt(document.getElementById('egg-count').value) || 1;
   } else {
     const d = document.getElementById('filter-diff').value;
     if (d) opts.difficulty = d;

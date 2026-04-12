@@ -126,7 +126,7 @@ ipcMain.handle('generate-data', async (_, type, opts) => {
       return { ok: true, count: chars.length };
     } else if (type === 'egg') {
       const { generateEggData } = require('./generators/eggGenerator');
-      const eggs = generateEggData();
+      const eggs = generateEggData({ countPerRarity: opts.countPerRarity || 1 });
       writeJson(EGG_JSON, eggs);
       return { ok: true, count: eggs.length };
     } else {
@@ -278,7 +278,7 @@ ipcMain.handle('start-generation', async (event, type, opts) => {
         });
       } else if (type === 'egg') {
         const { generateEggData } = require('./generators/eggGenerator');
-        items = generateEggData();
+        items = generateEggData({ countPerRarity: opts.countPerRarity || 1 });
       } else {
         const { generateEnemyData } = require('./generators/enemyGenerator');
         items = generateEnemyData({

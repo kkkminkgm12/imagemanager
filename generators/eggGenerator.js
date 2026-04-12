@@ -119,15 +119,25 @@ function buildEggPrompt(rarity) {
   ].join(' ');
 }
 
-function generateEggData() {
-  return RARITY_LIST.map((rarity, idx) => ({
-    id:       idx + 1,
-    slug:     `egg_${rarity}`,
-    rarity,
-    prompt:   buildEggPrompt(rarity),
-    imageUrl: null,
-    createdAt: new Date().toISOString(),
-  }));
+function generateEggData(opts = {}) {
+  const countPerRarity = Math.max(1, opts.countPerRarity || 1);
+  const result = [];
+  let id = 1;
+  for (const rarity of RARITY_LIST) {
+    for (let i = 0; i < countPerRarity; i++) {
+      const suffix = countPerRarity === 1 ? '' : `_${String(i + 1).padStart(3, '0')}`;
+      result.push({
+        id,
+        slug:     `egg_${rarity}${suffix}`,
+        rarity,
+        prompt:   buildEggPrompt(rarity),
+        imageUrl: null,
+        createdAt: new Date().toISOString(),
+      });
+      id++;
+    }
+  }
+  return result;
 }
 
 module.exports = { generateEggData };
