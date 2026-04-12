@@ -481,12 +481,78 @@ ipcMain.handle('start-generation-selected', async (event, type, slugs, styleOpts
 });
 
 // ─────────────────────────────────────────────
+// JSON ↔ 실제 파일 동기화
+// JSON에 없는 파일을 스캔해서 items에 추가하고 저장
+// ─────────────────────────────────────────────
+function syncJsonWithFiles(jsonPath, imgDir, type) {
+  if (!fs.existsSync(imgDir)) return;
+  const items = readJson(jsonPath) || [];
+
+  // JSON에 등록된 파일명 Set
+  const registered = new Set(items.map(i => resolveFilename(i)));
+
+  // 실제 디렉터리의 png 파일 스캔
+  const files = fs.readdirSync(imgDir).filter(f => f.endsWith('.png'));
+  let changed = false;
+
+  for (const fname of files) {
+    if (registered.has(fname)) continue; // 이미 등록됨
+
+    // 파일명에서 rarity/difficulty 파싱: char_rare_042.png → rarity=rare, slug=char_rare_042
+    const slug = fname.replace('.png', '');
+    const parts = slug.split('_');
+
+    let newItem = null;
+    if (type === 'character' && parts[0] === 'char') {
+      const rarity = parts[1] || 'common';
+      newItem = {
+        id: items.length + 1,
+        slug,
+        rarity,
+        prompt: '',
+        style: {},
+        imageUrl: `assets/characters/${fname}`,
+        createdAt: new Date().toISOString(),
+      };
+    } else if (type === 'enemy' && parts[0] === 'enemy') {
+      const difficulty = parts[1] || 'easy';
+      newItem = {
+        id: items.length + 1,
+        slug,
+        difficulty,
+        name: slug,
+        prompt: '',
+        style: {},
+        imageUrl: `assets/enemies/${fname}`,
+        createdAt: new Date().toISOString(),
+      };
+    }
+
+    if (newItem) {
+      items.push(newItem);
+      registered.add(fname);
+      changed = true;
+    }
+  }
+
+  if (changed) writeJson(jsonPath, items);
+  return items;
+}
+
+// ─────────────────────────────────────────────
 // 이미지 목록 조회
 // ─────────────────────────────────────────────
 ipcMain.handle('get-images', (_, type, filter) => {
   const jsonPath = type === 'character' ? CHAR_JSON : type === 'egg' ? EGG_JSON  : ENEMY_JSON;
   const imgDir   = type === 'character' ? CHAR_DIR  : type === 'egg' ? EGG_DIR   : ENEMY_DIR;
-  const items    = readJson(jsonPath) || [];
+
+  // 실제 파일과 JSON 동기화 (egg 제외 — egg는 고정 6개)
+  let items;
+  if (type !== 'egg') {
+    items = syncJsonWithFiles(jsonPath, imgDir, type) || readJson(jsonPath) || [];
+  } else {
+    items = readJson(jsonPath) || [];
+  }
 
   let filtered = items;
   if (filter.rarity)     filtered = filtered.filter(i => i.rarity     === filter.rarity);
