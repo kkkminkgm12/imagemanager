@@ -601,6 +601,9 @@ function addLog(text, cls = '') {
 
 // 생성 완료된 단일 아이템의 이미지만 즉시 교체 (전체 리렌더 없이)
 async function refreshGalleryItem(slug) {
+  // 캐시 클리어 후 이미지 갱신
+  await ipcRenderer.invoke('clear-image-cache');
+
   const items = await ipcRenderer.invoke('get-images', currentTab, {});
   const item  = items.find(i => i.slug === slug);
   if (!item || !item.hasImage || !item.imagePath) return;
@@ -608,7 +611,7 @@ async function refreshGalleryItem(slug) {
   const el = document.querySelector(`.gallery-item[data-slug="${slug}"]`);
   if (!el) return;
 
-  const ts  = Date.now(); // 캐시버스터
+  const ts  = Date.now(); // 캐시버스터 (이중 보호)
   const src = `file://${item.imagePath.replace(/\\/g, '/')}?t=${ts}`;
 
   // placeholder → img 교체 또는 기존 img src 업데이트

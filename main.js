@@ -33,12 +33,20 @@ function createWindow() {
       contextIsolation: false,
     },
   });
+
   win.loadFile(path.join(__dirname, 'index.html'));
   win.setMenuBarVisibility(false);
 }
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+// 이미지 캐시 강제 클리어 — 재생성 후 갤러리 즉시 반영용
+ipcMain.handle('clear-image-cache', async () => {
+  const { session } = require('electron');
+  await session.defaultSession.clearCache();
+  return true;
+});
 
 // ─────────────────────────────────────────────
 // 유틸
