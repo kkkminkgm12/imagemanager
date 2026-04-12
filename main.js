@@ -386,33 +386,38 @@ ipcMain.handle('start-generation-selected', async (event, type, slugs, styleOpts
     ? ',creature,character,animal,person,bird,chicken,collage'
     : ',villain,monster,scary,evil';
 
-  // 재생성 시 스타일 옵션이 전달되면 프롬프트 교체 가능
+  // 재생성 시 스타일 옵션이 전달되면 styleConfig로 프롬프트 앞부분만 교체
   const rebuildPrompt = (item) => {
     if (!styleOpts.styleType && !styleOpts.styleTheme) return item.prompt;
     try {
-      if (type === 'character') {
-        const { buildPrompt } = require('./generators/characterGenerator');
-        return buildPrompt(
-          item.parts?.animal || 'fox',
-          { type: item.parts?.elementType || 'normal', feature: '', material: '', palette: '' },
-          item.rarity || 'common',
-          item.pose   || 'front-facing idle pose',
-          styleOpts.styleType,
-          styleOpts.styleTheme,
-        );
-      } else if (type === 'enemy') {
-        const { buildPrompt } = require('./generators/enemyGenerator');
-        return buildPrompt(
-          item.difficulty || 'easy',
-          { body: item.creature || 'monster', feature: '', color: '' },
-          item.rarity || 'common',
-          'battle stance',
-          styleOpts.styleType,
-          styleOpts.styleTheme,
-        );
-      }
-    } catch (_) {}
-    return item.prompt;
+      // require 캐시 제거 후 최신 모듈 로드
+      const scPath = require.resolve('./generators/styleConfig');
+      delete require.cache[scPath];
+      const { buildStylePrompt } = require('./generators/styleConfig');
+      const style = buildStylePrompt(styleOpts.styleType, styleOpts.styleTheme);
+
+      // 기존 프롬프트에서 스타일 관련 앞부분을 새 스타일로 교체
+      // 캐릭터/적 공통: prefix + rendering + theme 블록을 기존 프롬프트 앞에 붙이고
+      // 기존 캐릭터 고유 설정(동물/원소/희귀도 등)은 그대로 유지
+      const corePrompt = [
+        style.prefix,
+        style.rendering,
+        style.theme,
+        // 기존 프롬프트에서 캐릭터 고유 정보만 추출 (creature/animal 이후 부분)
+        (() => {
+          const p = item.prompt || '';
+          // "a single" 또는 "a single villain" 이후 부분 추출
+          const match = p.match(/a single (?:villain |original )?(?:creature|monster|character).+/s);
+          return match ? match[0] : p;
+        })(),
+        style.negative,
+      ].join(' ');
+
+      return corePrompt;
+    } catch (err) {
+      // 실패 시 기존 프롬프트 유지
+      return item.prompt;
+    }
   };
 
   const allItems = readJson(jsonPath) || [];
