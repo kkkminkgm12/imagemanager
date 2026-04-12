@@ -494,7 +494,7 @@ ipcMain.handle('get-images', (_, type, filter) => {
   if (filter.onlyDone)   filtered = filtered.filter(i => fs.existsSync(path.join(imgDir, resolveFilename(i))));
   if (filter.onlyMissing)filtered = filtered.filter(i => !fs.existsSync(path.join(imgDir, resolveFilename(i))));
 
-  return filtered.slice(0, 200).map(i => {
+  return filtered.map(i => {
     const fname = resolveFilename(i);
     const fullPath = path.join(imgDir, fname);
     const exists = fs.existsSync(fullPath);
