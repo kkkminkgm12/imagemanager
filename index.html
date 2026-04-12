@@ -390,6 +390,12 @@
     <button class="btn btn-secondary" onclick="loadGallery()">🖼 Refresh Gallery</button>
     <button class="btn btn-secondary" id="btn-update-map" onclick="updateRequireMap()" style="display:none">🔄 Update Require Map</button>
     <button class="btn btn-secondary" onclick="loadStatus()">📊 Refresh Status</button>
+    <button class="btn btn-secondary" id="btn-rename-app"
+      onclick="renameForApp()"
+      style="margin-top:4px; border-color:#f59e0b; color:#f59e0b"
+      data-tip="이미지 파일명을 InBody Monster 앱 규칙으로 재번호링합니다.&#10;예) char_uncommon_051.png → char_uncommon_001.png&#10;&#10;실행 후 앱 프로젝트에서&#10;npm run sync-assets 를 실행하세요.">
+      📦 Rename for App
+    </button>
   </div>
 
   <!-- ── 메인 ── -->
@@ -903,6 +909,42 @@ async function updateRequireMap() {
   const r = await ipcRenderer.invoke('update-require-map');
   if (r.ok) toast('✅ enemyImageMapper.js updated!');
   else      toast(`❌ Error: ${r.error}`);
+}
+
+// ─────────────────────────────────────────────
+// 앱용 파일명으로 재명명
+// ─────────────────────────────────────────────
+async function renameForApp() {
+  const typeLabel = currentTab === 'character' ? '캐릭터' : currentTab === 'enemy' ? '적' : '알';
+  const confirmed = confirm(
+    `[${typeLabel}] 이미지 파일명을 앱 규칙으로 재번호링합니다.\n\n` +
+    `예) char_uncommon_051.png → char_uncommon_001.png\n` +
+    `    enemy_normal_075.png  → enemy_normal_001.png\n\n` +
+    `⚠️ 이 작업은 실제 파일명을 변경합니다.\n` +
+    `완료 후 앱 프로젝트에서 npm run sync-assets 를 실행하세요.\n\n` +
+    `계속하시겠습니까?`
+  );
+  if (!confirmed) return;
+
+  const btn = document.getElementById('btn-rename-app');
+  btn.disabled = true;
+  btn.textContent = '⏳ Renaming...';
+
+  try {
+    const r = await ipcRenderer.invoke('rename-for-app', currentTab);
+    if (r.ok) {
+      toast(`✅ ${r.renamed}개 파일 재명명 완료 (전체 ${r.total}개 대상)`);
+      await loadGallery();
+      await loadStatus();
+    } else {
+      toast(`❌ 오류: ${r.error || r.message}`);
+    }
+  } catch (e) {
+    toast(`❌ 오류: ${e.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📦 Rename for App';
+  }
 }
 
 // ─────────────────────────────────────────────

@@ -602,6 +602,104 @@ ipcMain.handle('delete-image', (_, type, slug) => {
 });
 
 // ─────────────────────────────────────────────
+// 앱용 파일명으로 재명명 (등급별 001부터 재번호링)
+// char_uncommon_051.png → char_uncommon_001.png
+// enemy_normal_075.png  → enemy_normal_001.png
+// ─────────────────────────────────────────────
+ipcMain.handle('rename-for-app', (_, type) => {
+  const imgDir  = type === 'character' ? CHAR_DIR : type === 'egg' ? EGG_DIR : ENEMY_DIR;
+  const jsonPath = type === 'character' ? CHAR_JSON : type === 'egg' ? EGG_JSON : ENEMY_JSON;
+
+  const groups = {};  // { rarity/difficulty → [fname, ...] sorted }
+
+  const files = fs.readdirSync(imgDir)
+    .filter(f => f.endsWith('.png'))
+    .sort();
+
+  // 그룹핑
+  for (const fname of files) {
+    let key;
+    if (type === 'character') {
+      const m = fname.match(/^char_(common|uncommon|rare|epic|legendary|mythic)_/);
+      key = m ? m[1] : null;
+    } else if (type === 'enemy') {
+      const m = fname.match(/^enemy_(easy|normal|hard|boss)_/);
+      key = m ? m[1] : null;
+    } else {
+      // egg: egg_common.png 등 — 이미 올바른 형식이므로 스킵
+      return { ok: true, renamed: 0, message: 'Egg files do not need renaming.' };
+    }
+    if (!key) continue;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(fname);
+  }
+
+  let renamed = 0;
+  const renameMap = {};  // oldName → newName
+
+  for (const [key, fnames] of Object.entries(groups)) {
+    fnames.forEach((fname, i) => {
+      const num = String(i + 1).padStart(3, '0');
+      const newName = type === 'character'
+        ? `char_${key}_${num}.png`
+        : `enemy_${key}_${num}.png`;
+
+      if (fname !== newName) {
+        renameMap[fname] = newName;
+      }
+    });
+  }
+
+  // 충돌 없이 안전하게 rename: 임시명 → 최종명 2패스
+  const tmp = (name) => '__tmp__' + name;
+
+  // 1패스: 기존 파일 → 임시명
+  for (const [oldName] of Object.entries(renameMap)) {
+    const oldPath = path.join(imgDir, oldName);
+    const tmpPath = path.join(imgDir, tmp(oldName));
+    if (fs.existsSync(oldPath)) fs.renameSync(oldPath, tmpPath);
+  }
+
+  // 2패스: 임시명 → 최종명
+  for (const [oldName, newName] of Object.entries(renameMap)) {
+    const tmpPath = path.join(imgDir, tmp(oldName));
+    const newPath = path.join(imgDir, newName);
+    if (fs.existsSync(tmpPath)) {
+      fs.renameSync(tmpPath, newPath);
+      renamed++;
+    }
+  }
+
+  // JSON imageUrl 재갱신 (실제 파일 기준으로 재매핑)
+  const RARITY_ORDER = type === 'character'
+    ? ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic']
+    : ['easy', 'normal', 'hard', 'boss'];
+
+  const renamedFiles = fs.readdirSync(imgDir).filter(f => f.endsWith('.png')).sort();
+  const byGroup = Object.fromEntries(RARITY_ORDER.map(r => [r, []]));
+  for (const fname of renamedFiles) {
+    const m = type === 'character'
+      ? fname.match(/^char_(common|uncommon|rare|epic|legendary|mythic)_\d+\.png$/)
+      : fname.match(/^enemy_(easy|normal|hard|boss)_\d+\.png$/);
+    if (m) byGroup[m[1]].push(fname);
+  }
+
+  const items = readJson(jsonPath) || [];
+  const idxMap = Object.fromEntries(RARITY_ORDER.map(r => [r, 0]));
+  for (const item of items) {
+    const grp = item.rarity || item.difficulty;
+    const pool = byGroup[grp] || [];
+    const i = idxMap[grp] ?? 0;
+    const assetType = type === 'character' ? 'characters' : type === 'enemy' ? 'enemies' : type + 's';
+    item.imageUrl = i < pool.length ? `assets/${assetType}/${pool[i]}` : null;
+    if (item.imageUrl) idxMap[grp]++;
+  }
+  writeJson(jsonPath, items);
+
+  return { ok: true, renamed, total: Object.keys(renameMap).length };
+});
+
+// ─────────────────────────────────────────────
 // require map 수동 갱신
 // ─────────────────────────────────────────────
 ipcMain.handle('update-require-map', () => {
