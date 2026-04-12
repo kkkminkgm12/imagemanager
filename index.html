@@ -52,22 +52,18 @@
     display: inline-flex; align-items: center; justify-content: center;
     width: 14px; height: 14px; border-radius: 50%;
     background: #2a2a4a; color: #666; font-size: 9px; font-weight: 700;
-    cursor: default; flex-shrink: 0; position: relative;
+    cursor: default; flex-shrink: 0;
     border: 1px solid #3a3a6a;
   }
   .help-icon:hover { background: #3a3a6a; color: #a78bfa; }
-  .help-icon .tooltip {
-    display: none; position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+  /* 툴팁은 JS로 fixed 위치 계산 — 컨테이너 clip에 잘리지 않음 */
+  #help-tooltip {
+    display: none; position: fixed;
     background: #1a1a2e; border: 1px solid #3a3a6a; border-radius: 8px;
-    padding: 10px 12px; width: 200px; font-size: 11px; color: #ccc; line-height: 1.6;
-    z-index: 100; pointer-events: none;
-    box-shadow: 0 4px 16px rgba(0,0,0,.5);
+    padding: 10px 12px; width: 220px; font-size: 11px; color: #ccc; line-height: 1.6;
+    z-index: 9999; pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,.7);
   }
-  /* 왼쪽에 붙는 경우 */
-  .help-icon .tooltip.left {
-    left: auto; right: 20px;
-  }
-  .help-icon:hover .tooltip { display: block; }
   select, input[type=number] {
     width: 100%; background: #1a1a2e; border: 1px solid #2a2a4a; color: #e0e0f0;
     padding: 8px 10px; border-radius: 8px; font-size: 13px; outline: none;
@@ -220,6 +216,9 @@
 </head>
 <body>
 
+<!-- 공유 툴팁 (position:fixed — 어느 컨테이너에도 잘리지 않음) -->
+<div id="help-tooltip"></div>
+
 <div class="header">
   <div>
     <h1>🎮 InBody Monster — Image Manager</h1>
@@ -326,14 +325,14 @@
     <div class="control-group" id="ctrl-count-char">
       <div class="control-label">
         Total characters (÷6 per rarity)
-        <span class="help-icon">?<span class="tooltip">생성할 총 캐릭터 수.<br>6의 배수로 입력하면 등급(common~mythic) 6개에 균등 분배됩니다.<br>예) 300 → 등급별 50개씩</span></span>
+        <span class="help-icon" data-tip="생성할 총 캐릭터 수.&#10;6의 배수로 입력하면 등급(common~mythic) 6개에 균등 분배됩니다.&#10;예) 300 → 등급별 50개씩">?</span>
       </div>
       <input type="number" id="char-count" value="300" min="6" max="3000" step="6">
     </div>
     <div class="control-group" id="ctrl-count-enemy" style="display:none">
       <div class="control-label">
         Count per difficulty
-        <span class="help-icon">?<span class="tooltip">난이도별 생성할 적 수.<br>easy / normal / hard / boss 각각 이 수만큼 생성됩니다.<br>예) 75 → 총 300개</span></span>
+        <span class="help-icon" data-tip="난이도별 생성할 적 수.&#10;easy / normal / hard / boss 각각 이 수만큼 생성됩니다.&#10;예) 75 → 총 300개">?</span>
       </div>
       <input type="number" id="enemy-count" value="75" min="5" max="500">
     </div>
@@ -343,7 +342,7 @@
     <div class="control-group" id="ctrl-filter-rarity">
       <div class="control-label">
         Rarity filter (optional)
-        <span class="help-icon">?<span class="tooltip">특정 등급만 골라서 생성할 때 사용.<br>예) Legendary가 48/50이면 → Legendary 선택 후 Max를 2로 설정해 2개만 추가 생성</span></span>
+        <span class="help-icon" data-tip="특정 등급만 골라서 생성할 때 사용.&#10;예) Legendary가 48/50이면&#10;→ Legendary 선택 후 Max를 2로 설정해 2개만 추가 생성">?</span>
       </div>
       <select id="filter-rarity">
         <option value="">All rarities</option>
@@ -358,7 +357,7 @@
     <div class="control-group" id="ctrl-filter-diff" style="display:none">
       <div class="control-label">
         Difficulty filter (optional)
-        <span class="help-icon">?<span class="tooltip">특정 난이도만 골라서 생성할 때 사용.<br>예) Hard만 선택하면 hard 등급 적만 생성됩니다.</span></span>
+        <span class="help-icon" data-tip="특정 난이도만 골라서 생성할 때 사용.&#10;예) Hard만 선택하면 hard 등급 적만 생성됩니다.">?</span>
       </div>
       <select id="filter-diff">
         <option value="">All difficulties</option>
@@ -371,13 +370,13 @@
     <div class="control-group">
       <div class="control-label">
         Max images this run (0 = all)
-        <span class="help-icon">?<span class="tooltip">이번 실행에서 생성할 최대 이미지 수.<br>0이면 조건에 맞는 전체를 생성.<br>예) 5로 설정하면 5개만 먼저 생성해 결과를 미리 확인 가능</span></span>
+        <span class="help-icon" data-tip="이번 실행에서 생성할 최대 이미지 수.&#10;0이면 조건에 맞는 전체를 생성.&#10;예) 5로 설정하면 5개만 먼저 생성해 결과를 미리 확인 가능">?</span>
       </div>
       <input type="number" id="gen-limit" value="0" min="0" max="9999">
     </div>
     <label class="checkbox-row">
       <input type="checkbox" id="gen-reset"> Regenerate existing images
-      <span class="help-icon">?<span class="tooltip">체크 시 이미 생성된 이미지도 덮어써서 재생성.<br>미체크 시 이미지가 없는 항목만 생성합니다.</span></span>
+      <span class="help-icon" data-tip="체크 시 이미 생성된 이미지도 덮어써서 재생성.&#10;미체크 시 이미지가 없는 항목만 생성합니다.">?</span>
     </label>
     <button class="btn btn-primary" id="btn-gen-img" onclick="startGeneration()">🚀 Start Generation</button>
     <button class="btn btn-stop btn-danger" id="btn-stop" onclick="stopGeneration()">⏹ Stop</button>
@@ -918,6 +917,47 @@ function toast(msg) {
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 3000);
 }
+
+// ─────────────────────────────────────────────
+// 도움말 툴팁 (position:fixed — 사이드바 clip에 잘리지 않음)
+// ─────────────────────────────────────────────
+(function () {
+  const tip = document.getElementById('help-tooltip');
+
+  document.addEventListener('mouseover', (e) => {
+    const icon = e.target.closest('.help-icon[data-tip]');
+    if (!icon) return;
+    tip.innerHTML = icon.dataset.tip.replace(/\n/g, '<br>');
+    tip.style.display = 'block';
+    positionTip(icon);
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    if (e.target.closest('.help-icon[data-tip]')) tip.style.display = 'none';
+  });
+
+  document.addEventListener('scroll', () => { tip.style.display = 'none'; }, true);
+
+  function positionTip(icon) {
+    const r   = icon.getBoundingClientRect();
+    const tw  = 220 + 16; // tooltip width + margin
+    const vw  = window.innerWidth;
+    const vh  = window.innerHeight;
+
+    // 오른쪽 공간 있으면 오른쪽, 없으면 왼쪽
+    let left = r.right + 8;
+    if (left + tw > vw) left = r.left - tw + 8;
+
+    // 수직 중앙 정렬, 화면 밖으로 나가면 보정
+    let top = r.top + r.height / 2;
+    tip.style.display = 'block'; // 크기 계산을 위해 먼저 표시
+    const th = tip.offsetHeight;
+    top = Math.max(8, Math.min(top - th / 2, vh - th - 8));
+
+    tip.style.left = left + 'px';
+    tip.style.top  = top  + 'px';
+  }
+})();
 
 // ─────────────────────────────────────────────
 // 초기화
