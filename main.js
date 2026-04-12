@@ -560,6 +560,35 @@ ipcMain.handle('get-images', (_, type, filter) => {
   if (filter.onlyDone)   filtered = filtered.filter(i => fs.existsSync(path.join(imgDir, resolveFilename(i))));
   if (filter.onlyMissing)filtered = filtered.filter(i => !fs.existsSync(path.join(imgDir, resolveFilename(i))));
 
+  // 특정 등급 필터가 없을 때만 인터리브 정렬
+  // → 모든 등급이 페이지마다 고르게 분포 (common만 1~3페이지 독점 방지)
+  const noSpecificFilter = !filter.rarity && !filter.difficulty;
+  if (noSpecificFilter && filtered.length > 0) {
+    const ORDER = {
+      // character rarity
+      common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5,
+      // enemy difficulty
+      easy: 0, normal: 1, hard: 2, boss: 3,
+    };
+    const groups = {};
+    for (const item of filtered) {
+      const key = item.rarity || item.difficulty || 'common';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(item);
+    }
+    // 희귀도 순서로 그룹 정렬
+    const sortedKeys = Object.keys(groups).sort((a, b) => (ORDER[a] ?? 9) - (ORDER[b] ?? 9));
+    // 라운드로빈 인터리브: common[0], uncommon[0], rare[0], ..., common[1], uncommon[1], ...
+    const interleaved = [];
+    const maxLen = Math.max(...sortedKeys.map(k => groups[k].length));
+    for (let i = 0; i < maxLen; i++) {
+      for (const key of sortedKeys) {
+        if (groups[key][i]) interleaved.push(groups[key][i]);
+      }
+    }
+    filtered = interleaved;
+  }
+
   return filtered.map(i => {
     const fname = resolveFilename(i);
     const fullPath = path.join(imgDir, fname);
