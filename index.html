@@ -599,11 +599,9 @@ function addLog(text, cls = '') {
 // 갤러리
 // ─────────────────────────────────────────────
 
-// 생성 완료된 단일 아이템의 이미지만 즉시 교체 (전체 리렌더 없이)
+// 생성 완료된 단일 아이템의 이미지만 깜빡임 없이 교체
+// 새 이미지를 메모리에 미리 로드한 뒤 한 번에 교체 → 깜빡임 없음
 async function refreshGalleryItem(slug) {
-  // 캐시 클리어 후 이미지 갱신
-  await ipcRenderer.invoke('clear-image-cache');
-
   const items = await ipcRenderer.invoke('get-images', currentTab, {});
   const item  = items.find(i => i.slug === slug);
   if (!item || !item.hasImage || !item.imagePath) return;
@@ -611,11 +609,18 @@ async function refreshGalleryItem(slug) {
   const el = document.querySelector(`.gallery-item[data-slug="${slug}"]`);
   if (!el) return;
 
-  const ts  = Date.now(); // 캐시버스터 (이중 보호)
-  const src = `file://${item.imagePath.replace(/\\/g, '/')}?t=${ts}`;
+  const src = `file://${item.imagePath.replace(/\\/g, '/')}?t=${Date.now()}`;
 
-  // placeholder → img 교체 또는 기존 img src 업데이트
-  const existing = el.querySelector('img');
+  // 새 이미지를 메모리에서 완전히 로드한 뒤 DOM 교체 (깜빡임 방지)
+  await new Promise((resolve) => {
+    const preload = new Image();
+    preload.onload  = resolve;
+    preload.onerror = resolve; // 실패해도 진행
+    preload.src = src;
+  });
+
+  // 로드 완료 후 한 번에 교체
+  const existing    = el.querySelector('img');
   const placeholder = el.querySelector('.placeholder');
   if (existing) {
     existing.src = src;
@@ -623,10 +628,7 @@ async function refreshGalleryItem(slug) {
     const img = document.createElement('img');
     img.src = src;
     img.alt = slug;
-    img.style.width = '100%';
-    img.style.aspectRatio = '1';
-    img.style.objectFit = 'cover';
-    img.style.imageRendering = 'pixelated';
+    img.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;image-rendering:pixelated;';
     placeholder.replaceWith(img);
   }
 
