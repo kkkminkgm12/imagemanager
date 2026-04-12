@@ -561,8 +561,7 @@ ipcMain.handle('get-images', (_, type, filter) => {
   if (filter.onlyDone)   filtered = filtered.filter(i => fs.existsSync(path.join(imgDir, resolveFilename(i))));
   if (filter.onlyMissing)filtered = filtered.filter(i => !fs.existsSync(path.join(imgDir, resolveFilename(i))));
 
-  // 특정 등급 필터가 없을 때만 인터리브 정렬
-  // → 모든 등급이 페이지마다 고르게 분포 (common만 1~3페이지 독점 방지)
+  // 등급/난이도 순서로 그룹 정렬 (특정 필터가 없을 때)
   const noSpecificFilter = !filter.rarity && !filter.difficulty;
   if (noSpecificFilter && filtered.length > 0) {
     const ORDER = {
@@ -571,23 +570,13 @@ ipcMain.handle('get-images', (_, type, filter) => {
       // enemy difficulty
       easy: 0, normal: 1, hard: 2, boss: 3,
     };
-    const groups = {};
-    for (const item of filtered) {
-      const key = item.rarity || item.difficulty || 'common';
-      if (!groups[key]) groups[key] = [];
-      groups[key].push(item);
-    }
-    // 희귀도 순서로 그룹 정렬
-    const sortedKeys = Object.keys(groups).sort((a, b) => (ORDER[a] ?? 9) - (ORDER[b] ?? 9));
-    // 라운드로빈 인터리브: common[0], uncommon[0], rare[0], ..., common[1], uncommon[1], ...
-    const interleaved = [];
-    const maxLen = Math.max(...sortedKeys.map(k => groups[k].length));
-    for (let i = 0; i < maxLen; i++) {
-      for (const key of sortedKeys) {
-        if (groups[key][i]) interleaved.push(groups[key][i]);
-      }
-    }
-    filtered = interleaved;
+    filtered.sort((a, b) => {
+      const ka = a.rarity || a.difficulty || 'common';
+      const kb = b.rarity || b.difficulty || 'common';
+      const orderDiff = (ORDER[ka] ?? 9) - (ORDER[kb] ?? 9);
+      if (orderDiff !== 0) return orderDiff;
+      return (a.id ?? 0) - (b.id ?? 0);
+    });
   }
 
   return filtered.map(i => {
