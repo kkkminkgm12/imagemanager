@@ -254,15 +254,17 @@ ipcMain.handle('start-generation', async (event, type, opts) => {
 
   // egg은 항상 6개 고정
   let items = readJson(jsonPath);
-  const requestedTotal = type === 'character'
-    ? (opts.charCount || 300)
-    : type === 'egg'
-    ? 6
-    : (opts.countPerDiff || 75) * 4;
-  const needRegen = !items || items.length === 0;
+
+  // 스타일이 지정된 경우: 기존 데이터의 스타일과 비교해서 다르면 프롬프트 재생성
+  const styleChanged = opts.styleType && items && items.length > 0 &&
+    (items[0].style?.styleType  !== opts.styleType ||
+     items[0].style?.styleTheme !== opts.styleTheme);
+
+  const needRegen = !items || items.length === 0 || styleChanged;
 
   if (needRegen) {
-    event.sender.send('generation-progress', { type: 'log', msg: '⚙️ Generating data JSON...' });
+    const reason = styleChanged ? `🎨 스타일 변경 감지 (${opts.styleType} × ${opts.styleTheme}) — 프롬프트 재생성 중...` : '⚙️ Generating data JSON...';
+    event.sender.send('generation-progress', { type: 'log', msg: reason });
     try {
       if (type === 'character') {
         const { generateCharacterData } = require('./generators/characterGenerator');
@@ -292,11 +294,13 @@ ipcMain.handle('start-generation', async (event, type, opts) => {
   const progress = readJson(progPath) || { done: [], failed: [] };
 
   // 필터링
+  // 스타일 변경 시 자동으로 전체 재생성 (reset=true 효과)
+  const forceReset = opts.reset || styleChanged;
   let targets = items;
   if (opts.difficulty) targets = targets.filter(e => e.difficulty === opts.difficulty);
   if (opts.rarity)     targets = targets.filter(e => e.rarity     === opts.rarity);
-  if (opts.reset)      { /* 전부 재생성 */ }
-  else targets = targets.filter(e => !fs.existsSync(path.join(imgDir, `${e.slug}.png`)));
+  if (forceReset)      { /* 전부 재생성 */ }
+  else targets = targets.filter(e => !fs.existsSync(path.join(imgDir, resolveFilename(e))));
 
   if (opts.limit) targets = targets.slice(0, opts.limit);
 
@@ -437,7 +441,8 @@ ipcMain.handle('start-generation-selected', async (event, type, slugs, styleOpts
       const buf = await fetchImage(prompt, negExtra, (msg) => {
         event.sender.send('generation-progress', { type: 'retry', slug: item.slug, msg });
       }, signal);
-      fs.writeFileSync(path.join(imgDir, `${item.slug}.png`), buf);
+      // 재생성이므로 기존 파일 무조건 덮어씀 (resolveFilename으로 실제 파일명 사용)
+      fs.writeFileSync(path.join(imgDir, resolveFilename(item)), buf);
       success++;
       event.sender.send('generation-progress', { type: 'item-done', slug: item.slug, success: true });
       // 8초 대기 도중에도 abort 신호 오면 즉시 탈출
