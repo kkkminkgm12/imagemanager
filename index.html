@@ -139,6 +139,19 @@
   .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
   .empty-state p { font-size: 14px; }
 
+  /* ── 페이지네이션 ── */
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 20px 0 8px; }
+  .pg-btn {
+    min-width: 32px; height: 32px; border-radius: 6px; border: 1px solid #2a2a4a;
+    background: #1a1a2e; color: #888; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all .15s; padding: 0 8px;
+  }
+  .pg-btn:hover:not(:disabled) { border-color: #7c3aed; color: #a78bfa; }
+  .pg-btn.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+  .pg-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .pg-ellipsis { color: #555; font-size: 12px; padding: 0 4px; line-height: 32px; }
+  .pg-info { font-size: 11px; color: #555; margin-left: 8px; }
+
   /* ── 토스트 ── */
   .toast { position: fixed; bottom: 24px; right: 24px; background: #1e1e3a; border: 1px solid #3a3a6a; color: #a78bfa; padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; }
   .toast.show { opacity: 1; }
@@ -379,6 +392,9 @@
 
     <!-- 갤러리 -->
     <div class="gallery-grid" id="gallery"></div>
+
+    <!-- 페이지네이션 -->
+    <div class="pagination" id="pagination"></div>
   </div>
 </div>
 
@@ -390,6 +406,11 @@ const { ipcRenderer } = require('electron');
 let currentTab = 'character';
 let isGenerating = false;
 let selectedSlugs = new Set();
+
+// ── 페이지네이션 상태 ──
+const PAGE_SIZE = 60;
+let currentPage = 1;
+let allItems    = [];  // 현재 탭의 전체 필터링된 아이템 캐시
 
 // ── 스타일 옵션 상태 ──
 let currentStyleType  = 'pixel';
@@ -448,6 +469,7 @@ function switchTab(tab) {
   // 컨트롤 토글
   selectedSlugs.clear();
   updateSelectBar();
+  currentPage = 1;
   document.getElementById('ctrl-count-char').style.display    = tab === 'character' ? '' : 'none';
   document.getElementById('ctrl-count-enemy').style.display   = tab === 'enemy'     ? '' : 'none';
   document.getElementById('ctrl-egg-info').style.display      = tab === 'egg'       ? '' : 'none';
@@ -602,8 +624,12 @@ function addLog(text, cls = '') {
 // 생성 완료된 단일 아이템의 이미지만 깜빡임 없이 교체
 // 새 이미지를 메모리에 미리 로드한 뒤 한 번에 교체 → 깜빡임 없음
 async function refreshGalleryItem(slug) {
-  const items = await ipcRenderer.invoke('get-images', currentTab, {});
-  const item  = items.find(i => i.slug === slug);
+  // allItems 캐시 업데이트
+  const fresh = await ipcRenderer.invoke('get-images', currentTab, {});
+  const item  = fresh.find(i => i.slug === slug);
+  // allItems에서도 해당 항목 imageUrl/hasImage 갱신
+  const idx = allItems.findIndex(i => i.slug === slug);
+  if (idx !== -1 && item) allItems[idx] = item;
   if (!item || !item.hasImage || !item.imagePath) return;
 
   const el = document.querySelector(`.gallery-item[data-slug="${slug}"]`);
@@ -637,9 +663,10 @@ async function refreshGalleryItem(slug) {
   if (badge) badge.remove();
 }
 
+// 필터 변경 시 1페이지부터 다시 로드
 async function loadGallery() {
-  const filterVal  = document.getElementById('gal-filter').value;
-  const rarityVal  = document.getElementById('gal-rarity').value;
+  const filterVal = document.getElementById('gal-filter').value;
+  const rarityVal = document.getElementById('gal-rarity').value;
 
   const filter = {};
   if (filterVal === 'done')    filter.onlyDone    = true;
@@ -649,22 +676,37 @@ async function loadGallery() {
     else                                                    filter.difficulty = rarityVal;
   }
 
-  const items = await ipcRenderer.invoke('get-images', currentTab, filter);
-  const grid  = document.getElementById('gallery');
-  grid.innerHTML = '';
-  document.getElementById('gal-count').textContent = `${items.length} items`;
+  allItems    = await ipcRenderer.invoke('get-images', currentTab, filter);
+  currentPage = 1;
+  renderPage();
+}
 
-  if (items.length === 0) {
+// 현재 페이지 렌더링
+function renderPage() {
+  const total     = allItems.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  currentPage     = Math.min(currentPage, totalPages);
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = allItems.slice(start, start + PAGE_SIZE);
+
+  const grid = document.getElementById('gallery');
+  grid.innerHTML = '';
+  document.getElementById('gal-count').textContent =
+    `${total} items (${currentPage}/${totalPages} 페이지)`;
+
+  if (total === 0) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="emoji">🖼</div><p>No images found.<br>Generate data and start image generation first.</p></div>`;
+    document.getElementById('pagination').innerHTML = '';
     return;
   }
 
   const COLORS = { common:'#9ca3af',uncommon:'#4ade80',rare:'#60a5fa',epic:'#c084fc',legendary:'#fbbf24',mythic:'#f472b6', easy:'#4ade80',normal:'#60a5fa',hard:'#f87171',boss:'#fbbf24' };
 
-  for (const item of items) {
-    const tag  = (currentTab === 'character' || currentTab === 'egg') ? item.rarity : item.difficulty;
-    const col  = COLORS[tag] || '#666';
-    const div  = document.createElement('div');
+  for (const item of pageItems) {
+    const tag = (currentTab === 'character' || currentTab === 'egg') ? item.rarity : item.difficulty;
+    const col = COLORS[tag] || '#666';
+    const div = document.createElement('div');
     div.className = 'gallery-item' + (selectedSlugs.has(item.slug) ? ' selected' : '');
     div.dataset.slug = item.slug;
 
@@ -688,6 +730,63 @@ async function loadGallery() {
     });
     grid.appendChild(div);
   }
+
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  const pg = document.getElementById('pagination');
+  pg.innerHTML = '';
+  if (totalPages <= 1) return;
+
+  const btn = (label, page, active = false, disabled = false) => {
+    const b = document.createElement('button');
+    b.className = 'pg-btn' + (active ? ' active' : '');
+    b.textContent = label;
+    b.disabled = disabled;
+    if (!disabled && !active) b.onclick = () => goPage(page);
+    return b;
+  };
+  const ellipsis = () => {
+    const s = document.createElement('span');
+    s.className = 'pg-ellipsis';
+    s.textContent = '…';
+    return s;
+  };
+
+  // 이전
+  pg.appendChild(btn('‹', currentPage - 1, false, currentPage === 1));
+
+  // 페이지 번호 (최대 7개 표시)
+  const pages = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+    pages.forEach(p => pg.appendChild(btn(p, p, p === currentPage)));
+  } else {
+    pg.appendChild(btn(1, 1, currentPage === 1));
+    if (currentPage > 3) pg.appendChild(ellipsis());
+    for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) {
+      pg.appendChild(btn(p, p, p === currentPage));
+    }
+    if (currentPage < totalPages - 2) pg.appendChild(ellipsis());
+    pg.appendChild(btn(totalPages, totalPages, currentPage === totalPages));
+  }
+
+  // 다음
+  pg.appendChild(btn('›', currentPage + 1, false, currentPage === totalPages));
+
+  // 페이지 정보
+  const info = document.createElement('span');
+  info.className = 'pg-info';
+  info.textContent = `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, allItems.length)} / ${allItems.length}`;
+  pg.appendChild(info);
+}
+
+function goPage(page) {
+  currentPage = page;
+  renderPage();
+  // 갤러리 상단으로 스크롤
+  document.getElementById('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function toggleSelect(slug, el) {
